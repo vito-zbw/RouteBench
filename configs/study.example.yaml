@@ -1,0 +1,3 @@
+# Example only. The study configuration is implemented in later tickets.
+seed: 42
+artifact_root_env: ROUTEBENCH_HOME

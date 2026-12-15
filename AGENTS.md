@@ -1,0 +1,11 @@
+# Working agreement
+Read README.md, PROJECT_PLAN.md, TASKS.md and the ticket's linked specification. Inspect git status and STATUS.md before editing. Create STATUS.md at kickoff. Work in the local Mac checkout. A cloud Codex session cannot assume access to the Mac's localhost or artifacts.
+
+1. Pick the earliest unblocked ticket. Record owner, dependency evidence, start time, files and next checkpoint. Respect user changes. Keep commits small and local. Never force push, publish, send data to external inference, or incur fees. The user plans to create GitHub hosting. Prepare a private-ready tree without creating a remote.
+2. Use Python 3.11 arm64, uv lock, typed interfaces, pytest and Ruff. Use an isolated environment for legacy dependencies when necessary. Pin actual working revisions. No unrecorded changes inside third-party checkouts.
+3. Test offline on invented fixtures first. Use exactly one live inference worker. While it runs, work on CPU-light code and fixture tests only. Freeze active run inputs and executable revision. Never edit a running checkout's imported code. Use a detached worktree for the worker, with an absolute external artifact root.
+4. Never put gold data into retrieval, graph indexing, prompts or router features. Resolved single-hop question text is the defined exception at data preparation. Never tune on test. Never fabricate measurements, fill missing costs with zero, or silently swap models, corpora, algorithms or upstream versions.
+5. Write durable progress after each unit. End each ticket by recording commands, test outputs, commit, run IDs, measured ETA, blockers and next action in STATUS.md. Keep raw prompts, outputs, local paths, student identifiers and secrets out of Git. Commit only sanitized summaries.
+6. Follow the decision ladder if projected work exceeds available time. Finish independent tickets when blocked. Do not call a partial run complete. Hand back the exact failing command and repair path if needed.
+
+Definition of done for code changes: tests and lint pass, public CLI help is accurate, configuration and examples match, and the handoff states which tests were actually run. A successful dry run is not empirical evidence.
