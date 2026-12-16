@@ -1,0 +1,61 @@
+import json
+from pathlib import Path
+from typing import Any
+
+from routebench.inference.ollama import OllamaClient
+from routebench.ledger import Ledger
+from routebench.retrieval.live_plans import make_plans
+
+
+def test_same_ranked_evidence_gets_same_answer_prompt(tmp_path: Path) -> None:
+    payloads = []
+
+    def transport(_url: str, payload: dict[str, Any], _timeout: float) -> dict[str, Any]:
+        payloads.append(payload)
+        content = (json.dumps({"fact": "", "query": "", "stop": True})
+                   if "format" in payload else "Ada")
+        return {"model": "fixture", "message": {"content": content}}
+
+    ledger = Ledger(tmp_path / "calls.sqlite")
+    client = OllamaClient(ledger, model="fixture", digest="fixture", transport=transport)
+    passages = {str(i): f"Title {i}\nInvented evidence {i}" for i in range(5)}
+    plans = make_plans(passages, lambda _text, _k: [(pid, 1.0) for pid in passages],
+                       lambda _text: list(passages), client, lambda text: len(text.split()))
+    outputs = [plan("Who visited?") for plan in plans.values()]
+    assert outputs[0] == outputs[1] == outputs[2]
+    answers = [payload["messages"] for payload in payloads if "format" not in payload]
+    assert len(answers) == 3 and answers[0] == answers[1] == answers[2]
+    ledger.close()
+
+
+def test_runner_links_retry_and_unknown_usage_to_the_correct_cell(tmp_path: Path) -> None:
+    from routebench.inference.ollama import InferenceError
+    from routebench.runner import Output, PairedRunner, Query
+
+    calls = 0
+
+    def transport(_url: str, _payload: dict[str, Any], _timeout: float) -> dict[str, Any]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise InferenceError("fixture timeout")
+        return {"model": "fixture", "message": {"content": "Ada"},
+                "prompt_eval_count": 13, "eval_count": 2}
+
+    ledger = Ledger(tmp_path / "calls.sqlite")
+    client = OllamaClient(ledger, model="fixture", digest="fixture", transport=transport)
+    runner = PairedRunner(tmp_path / "results.sqlite", "fixture", fingerprints={"test": "v1"})
+
+    def plan(question: str) -> Output:
+        answer = client.chat(question, stage="answer").content
+        return Output(("1", "2", "3", "4", "5"), answer)
+
+    assert runner.run([Query("q", "Who?")], dict.fromkeys(("dense", "iterative", "graph"), plan),
+                      ledger=ledger) == 3
+    assert ledger.connection.execute(
+        """SELECT plan, COUNT(*), COUNT(input_tokens), SUM(status != 'ok')
+           FROM attempt_cells JOIN attempts USING (key, attempt)
+           WHERE qid='q' GROUP BY plan ORDER BY plan"""
+    ).fetchall() == [("dense", 2, 1, 1), ("graph", 1, 1, 0), ("iterative", 1, 1, 0)]
+    runner.close()
+    ledger.close()

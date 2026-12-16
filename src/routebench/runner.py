@@ -5,9 +5,11 @@ import json
 import sqlite3
 import time
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
+from routebench.ledger import Ledger
 from routebench.router import PLANS
 
 
@@ -63,7 +65,9 @@ class PairedRunner:
         )
         self.run_id = run_id
 
-    def run(self, queries: Sequence[Query], plans: dict[str, Plan]) -> int:
+    def run(
+        self, queries: Sequence[Query], plans: dict[str, Plan], *, ledger: Ledger | None = None,
+    ) -> int:
         if set(plans) != set(PLANS):
             raise ValueError("All three plans must be supplied")
         if len({query.qid for query in queries}) != len(queries):
@@ -112,7 +116,9 @@ class PairedRunner:
                     continue
                 start = time.perf_counter_ns()
                 try:
-                    output = plans[name](query.text)
+                    scope = ledger.for_cell(self.run_id, query.qid, name) if ledger else nullcontext()
+                    with scope:
+                        output = plans[name](query.text)
                     if len(output.ranked_ids) != 5 or len(set(output.ranked_ids)) != 5:
                         raise ValueError(f"{name} must return five unique passage IDs")
                 except (Exception, KeyboardInterrupt) as exc:
