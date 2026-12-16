@@ -1,10 +1,8 @@
 # HippoRAG v1 provenance audit
 
-Target: official `OSU-NLP-Group/HippoRAG` tag `v1.0.0`, expected resolved SHA prefix `b144c46` per the study specification. `scripts/fetch.sh` checks this prefix and leaves the checkout detached outside the working tree. The complete SHA, dependency versions, actual function paths and graph ranking trace are **unverified** until the fetch succeeds. Do not substitute the current main branch or v2.
+Target: official `OSU-NLP-Group/HippoRAG` tag `v1.0.0`, expected resolved SHA prefix `b144c46` per the study specification. `scripts/fetch.sh` checks this prefix and leaves the checkout detached outside the working tree. The local checkout resolved to `b144c46df14cabe5f5822d8caded4bec5f709461`. The pinned cohort and corpus hashes are verified by data preparation.
 
-## Current blocker
-
-The current execution environment cannot clone github.com. The connected GitHub reader did return individual files at `ref=v1.0.0`, allowing a **source-level preliminary audit**, but it did not provide a local runnable checkout or a verified full tag commit. No extraction artifact or MuSiQue file is locally available or validated. Record the complete SHA and dataset hashes after a real checkout. Do not start extraction based on this document alone.
+RouteBench's passage extraction adapter loads the original prompt constants directly from the pinned Git revision. It preserves chat roles and examples, including the original OpenIE example text, and replaces the provider calls with local Ollama and strict response validation. The original ranking and graph build have yet to run through RouteBench.
 
 ## Source-level call map at v1.0.0
 
@@ -21,4 +19,27 @@ The current execution environment cannot clone github.com. The connected GitHub 
 
 The README's Contriever setup uses synonym threshold `0.8`, and its single-step retrieval command uses `--max_steps 1 --doc_ensemble f --damping 0.5`. The release README suggests Ollama through LangChain, but the actual extraction branch needs guarded parsing, retry accounting and token usage before it is suitable for measured runs. `requirements.txt` includes CUDA packages, so isolate the legacy environment and patch only the executed path. No patch or numerical parity claim exists yet.
 
-The reader confirms `data/musique_corpus.json` exists at the tag, but the full file has not been downloaded or hashed. A request for `data/musique.json` failed at the connector transport and does not establish presence, size or the required 1,000-parent selection.
+## Local extraction pilot
+
+Choose a fresh ignored output directory. The pilot selects eight passages per length quartile from the union of training candidate paragraphs, runs three warmups, then also probes the longest training candidate. Prompt calls and raw extractions are private artifacts.
+
+```sh
+uv run python scripts/extraction_pilot.py --upstream "$HOME/HippoRAG-v1" \
+  --prepared artifacts/musique-v1 --output artifacts/v1-pilot-01
+```
+
+## Reuse of published extractions
+
+The pinned checkout includes the authors' GPT-3.5 passage extractions. The staging
+command rechecks their file and every passage row before staging original fields
+and a row-to-PID map. No released query NER cache is copied.
+
+```sh
+uv run python scripts/stage_v1_extractions.py --upstream "$HOME/HippoRAG-v1" \\
+  --prepared artifacts/musique-v1 --output artifacts/v1-reuse-graph
+```
+
+Treat this as a separate reused-extraction study and leave original extraction
+cost unavailable. The CPU portability patch in
+`patches/hipporag-v1-cpu.patch` applies to the pinned source. Numerical ranking
+parity and end-to-end graph retrieval still require runtime verification.

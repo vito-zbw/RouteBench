@@ -1,0 +1,196 @@
+--- a/src/RetrievalModule.py
++++ b/src/RetrievalModule.py
+@@ -186,7 +186,7 @@
+         return vector_dict
+ 
+     def encode_strings(self, strs_to_encode, pool_method):
+-        self.plm.to('cuda')
++        self.plm.to('cpu')
+         tokenizer = AutoTokenizer.from_pretrained(self.retriever_name)
+ 
+         # Sorting Strings by length
+@@ -222,8 +222,8 @@
+                     input_ids = encoding['input_ids']
+                     attention_mask = encoding['attention_mask']
+ 
+-                    input_ids = input_ids.to('cuda')
+-                    attention_mask = attention_mask.to('cuda')
++                    input_ids = input_ids.to('cpu')
++                    attention_mask = attention_mask.to('cpu')
+ 
+                     outputs = self.plm(input_ids, attention_mask=attention_mask)
+ 
+@@ -292,27 +292,15 @@
+             print('Running Index Part {}'.format(num))
+             index = faiss.IndexFlat(dim, faiss.METRIC_INNER_PRODUCT)  # build the index
+ 
+-            if faiss.get_num_gpus() > 1:
+-                gpu_resources = []
+-
+-                for i in range(faiss.get_num_gpus()):
+-                    res = faiss.StandardGpuResources()
+-                    gpu_resources.append(res)
+-
+-                gpu_index = faiss.index_cpu_to_gpu_multiple_py(gpu_resources, index)
+-            else:
+-                gpu_resources = faiss.StandardGpuResources()
+-                gpu_index = faiss.index_cpu_to_gpu(gpu_resources, 0, index)
+-
+             print()
+-            gpu_index.add(index_chunk)
++            index.add(index_chunk)
+ 
+             D, I = [], []
+ 
+             for q in tqdm(query_chunks):
+-                d, i = gpu_index.search(q, k)
+-
+-                i += current_zero_index
++                d, i = index.search(q, k)
++
++                i[i >= 0] += current_zero_index
+ 
+                 D.append(d)
+                 I.append(i)
+@@ -324,8 +312,7 @@
+ 
+             #             print(subprocess.check_output(['nvidia-smi']))
+ 
+-            del gpu_index
+-            del gpu_resources
++            del index
+             gc.collect()
+ 
+         print('Combining Index Chunks')
+@@ -351,6 +338,8 @@
+         full_sort_D = []
+ 
+         for d, i in tqdm(zip(stacked_D, stacked_I)):
++            valid = i >= 0
++            d, i = d[valid], i[valid]
+             sort_indices = np.argsort(d, kind='stable')
+ 
+             sort_indices = sort_indices[::-1]
+--- a/src/hipporag.py
++++ b/src/hipporag.py
+@@ -1,3 +1,5 @@
++from __future__ import annotations
++
+ import json
+ import logging
+ import os
+@@ -9,15 +11,8 @@
+ import numpy as np
+ import pandas as pd
+ import torch
+-from colbert import Searcher
+-from colbert.data import Queries
+-from colbert.infra import RunConfig, Run, ColBERTConfig
+ from tqdm import tqdm
+ 
+-from src.colbertv2_indexing import colbertv2_index
+-from src.langchain_util import init_langchain_model, LangChainModel
+-from src.lm_wrapper.util import init_embedding_model
+-from src.named_entity_extraction_parallel import named_entity_recognition
+ from src.processing import processing_phrases, min_max_normalize
+ 
+ os.environ['TOKENIZERS_PARALLELISM'] = 'FALSE'
+@@ -31,7 +26,7 @@
+                  graph_creating_retriever_name='facebook/contriever', extraction_type='ner', graph_type='facts_and_sim', sim_threshold=0.8, node_specificity=True,
+                  doc_ensemble=False,
+                  colbert_config=None, dpr_only=False, graph_alg='ppr', damping=0.1, recognition_threshold=0.9, corpus_path=None,
+-                 qa_model: LangChainModel = None, linking_retriever_name=None):
++                 qa_model: LangChainModel = None, linking_retriever_name=None, local_query_ner=None):
+         """
+         @param corpus_name: Name of the dataset to use for retrieval
+         @param extraction_model: LLM provider for query NER, e.g., 'openai' or 'together'
+@@ -54,7 +49,10 @@
+         self.corpus_name = corpus_name
+         self.extraction_model_name = extraction_model_name
+         self.extraction_model_name_processed = extraction_model_name.replace('/', '_')
+-        self.client = init_langchain_model(extraction_model, extraction_model_name)
++        self.local_query_ner = local_query_ner
++        if local_query_ner is None:
++            from src.langchain_util import init_langchain_model, LangChainModel
++            self.client = init_langchain_model(extraction_model, extraction_model_name)
+         assert graph_creating_retriever_name
+         if linking_retriever_name is None:
+             linking_retriever_name = graph_creating_retriever_name
+@@ -93,7 +91,14 @@
+         elif 'question' in self.named_entity_cache:
+             self.named_entity_cache = {row['question']: eval(row['triples']) for i, row in self.named_entity_cache.iterrows()}
+ 
+-        self.embed_model = init_embedding_model(self.linking_retriever_name)
++        if local_query_ner is not None:
++            if self.linking_retriever_name != 'facebook/contriever':
++                raise ValueError('Local graph adapter requires Contriever')
++            from src.lm_wrapper.huggingface_util import HuggingFaceWrapper
++            self.embed_model = HuggingFaceWrapper(self.linking_retriever_name)
++        else:
++            from src.lm_wrapper.util import init_embedding_model
++            self.embed_model = init_embedding_model(self.linking_retriever_name)
+         self.dpr_only = dpr_only
+         self.doc_ensemble = doc_ensemble
+         self.corpus_path = corpus_path
+@@ -115,6 +120,9 @@
+             self.get_dpr_doc_embedding()
+ 
+         if self.linking_retriever_name == 'colbertv2':
++            from colbert import Searcher
++            from colbert.infra import RunConfig, Run, ColBERTConfig
++            from src.colbertv2_indexing import colbertv2_index
+             if self.dpr_only is False or self.doc_ensemble:
+                 colbertv2_index(self.phrases.tolist(), self.corpus_name, 'phrase', self.colbert_config['phrase_index_name'], overwrite=True)
+                 with Run().context(RunConfig(nranks=1, experiment="phrase", root=self.colbert_config['root'])):
+@@ -128,9 +136,10 @@
+ 
+         self.statistics = {}
+         self.ensembling_debug = []
+-        if qa_model is None:
+-            qa_model = LangChainModel('openai', 'gpt-3.5-turbo')
+-        self.qa_model = init_langchain_model(qa_model.provider, qa_model.model_name)
++        if local_query_ner is None:
++            if qa_model is None:
++                qa_model = LangChainModel('openai', 'gpt-3.5-turbo')
++            self.qa_model = init_langchain_model(qa_model.provider, qa_model.model_name)
+ 
+     def get_passage_by_idx(self, passage_idx):
+         """
+@@ -182,6 +191,7 @@
+         query_ner_list = self.query_ner(query)
+ 
+         if 'colbertv2' in self.linking_retriever_name:
++            from colbert.data import Queries
+             # Get Query Doc Scores
+             queries = Queries(path=None, data={0: query})
+             if self.doc_ensemble:
+@@ -294,6 +304,9 @@
+         return sorted_doc_ids.tolist()[:top_k], sorted_scores.tolist()[:top_k], logs
+ 
+     def query_ner(self, query):
++        if self.local_query_ner is not None:
++            return [processing_phrases(p) for p in self.local_query_ner(query)]
++        from src.named_entity_extraction_parallel import named_entity_recognition
+         if self.dpr_only:
+             query_ner_list = []
+         else:
+@@ -496,7 +509,7 @@
+         self.strings = [s.strip() for s in self.strings]
+         self.string_to_id = {string: i for i, string in enumerate(self.strings)}
+         kb_mat = kb_mat.T.divide(torch.linalg.norm(kb_mat, dim=1)).T
+-        kb_mat = kb_mat.to('cuda')
++        kb_mat = kb_mat.to('cpu')
+         kb_only_indices = []
+         num_non_vector_phrases = 0
+         for i in range(len(self.kb_node_phrase_to_id)):
+--- a/src/lm_wrapper/huggingface_util.py
++++ b/src/lm_wrapper/huggingface_util.py
+@@ -10,7 +10,7 @@
+ 
+ 
+ class HuggingFaceWrapper(EmbeddingModelWrapper):
+-    def __init__(self, model_name: str, device='cuda'):
++    def __init__(self, model_name: str, device='cpu'):
+         self.model_name = model_name
+         self.model_name_processed = model_name.replace('/', '_').replace('.', '_')
+         self.model = AutoModel.from_pretrained(model_name).to(device)

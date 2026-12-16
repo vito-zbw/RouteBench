@@ -70,12 +70,14 @@ class OllamaClient:
 
     def chat(
         self, prompt: str, *, stage: str, schema: dict[str, Any] | None = None,
+        messages: list[dict[str, str]] | None = None,
+        validate: Callable[[dict[str, Any]], None] | None = None,
         cache: bool = False, max_attempts: int = 2, num_predict: int = 128,
     ) -> Result:
         if max_attempts < 1:
             raise ValueError("max_attempts must be positive")
         payload: dict[str, Any] = {
-            "model": self.model, "messages": [{"role": "user", "content": prompt}],
+            "model": self.model, "messages": messages or [{"role": "user", "content": prompt}],
             "stream": False, "keep_alive": "30m",
             "options": {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": num_predict},
         }
@@ -99,6 +101,8 @@ class OllamaClient:
                 content = message.get("content")
                 if not isinstance(content, str) or not content.strip():
                     raise InferenceError("Empty response")
+                if raw.get("done_reason") == "length":
+                    raise InferenceError("Generation truncated")
                 if schema is not None:
                     parsed = json.loads(content)
                     if not isinstance(parsed, dict):
@@ -106,8 +110,8 @@ class OllamaClient:
                     required = schema.get("required", [])
                     if any(field not in parsed for field in required):
                         raise InferenceError("Structured response missing required field")
-                if raw.get("done_reason") == "length":
-                    raise InferenceError("Generation truncated")
+                    if validate is not None:
+                        validate(parsed)
                 status = "ok"
                 last_error = ""
             except (InferenceError, ValueError, TypeError, json.JSONDecodeError) as exc:
