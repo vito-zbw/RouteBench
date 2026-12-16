@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 414" role="img">
+<title>Accounted compute at 30% multi-hop</title><rect width="682" height="414" fill="white"/>
+<g font-family="system-ui,sans-serif" fill="#172637">
+<text x="24" y="31" text-anchor="start" font-size="21">Accounted compute at 30% multi-hop</text>
+<text x="82" y="56" text-anchor="start" font-size="13">Compute seconds (log scale)</text>
+<path d="M82 304.0H645" stroke="#dce4ea"/>
+<text x="74" y="309.0" text-anchor="end" font-size="12">10^1</text>
+<path d="M82 271.14285714285717H645" stroke="#dce4ea"/>
+<text x="74" y="276.14285714285717" text-anchor="end" font-size="12">10^2</text>
+<path d="M82 238.28571428571428H645" stroke="#dce4ea"/>
+<text x="74" y="243.28571428571428" text-anchor="end" font-size="12">10^3</text>
+<path d="M82 205.42857142857144H645" stroke="#dce4ea"/>
+<text x="74" y="210.42857142857144" text-anchor="end" font-size="12">10^4</text>
+<path d="M82 172.57142857142858H645" stroke="#dce4ea"/>
+<text x="74" y="177.57142857142858" text-anchor="end" font-size="12">10^5</text>
+<path d="M82 139.71428571428572H645" stroke="#dce4ea"/>
+<text x="74" y="144.71428571428572" text-anchor="end" font-size="12">10^6</text>
+<path d="M82 106.85714285714286H645" stroke="#dce4ea"/>
+<text x="74" y="111.85714285714286" text-anchor="end" font-size="12">10^7</text>
+<path d="M82 74.0H645" stroke="#dce4ea"/>
+<text x="74" y="79.0" text-anchor="end" font-size="12">10^8</text>
+<text x="82.0" y="326" text-anchor="middle" font-size="12">10^0</text>
+<text x="162.42857142857144" y="326" text-anchor="middle" font-size="12">10^1</text>
+<text x="242.85714285714286" y="326" text-anchor="middle" font-size="12">10^2</text>
+<text x="323.2857142857143" y="326" text-anchor="middle" font-size="12">10^3</text>
+<text x="403.7142857142857" y="326" text-anchor="middle" font-size="12">10^4</text>
+<text x="484.14285714285717" y="326" text-anchor="middle" font-size="12">10^5</text>
+<text x="564.5714285714286" y="326" text-anchor="middle" font-size="12">10^6</text>
+<text x="645.0" y="326" text-anchor="middle" font-size="12">10^7</text>
+<text x="363" y="354" text-anchor="middle" font-size="14">Number of requests (log scale)</text>
+<polyline points="82.00,292.69 162.43,288.71 242.86,271.10 323.29,241.27 403.71,208.75 484.14,175.93 564.57,143.07 645.00,110.22" fill="none" stroke="#2563a6" stroke-width="2.8"/>
+<circle cx="82.00" cy="292.69" r="3.5" fill="#2563a6"/>
+<circle cx="162.43" cy="288.71" r="3.5" fill="#2563a6"/>
+<circle cx="242.86" cy="271.10" r="3.5" fill="#2563a6"/>
+<circle cx="323.29" cy="241.27" r="3.5" fill="#2563a6"/>
+<circle cx="403.71" cy="208.75" r="3.5" fill="#2563a6"/>
+<circle cx="484.14" cy="175.93" r="3.5" fill="#2563a6"/>
+<circle cx="564.57" cy="143.07" r="3.5" fill="#2563a6"/>
+<circle cx="645.00" cy="110.22" r="3.5" fill="#2563a6"/>
+<circle cx="100" cy="382" r="5" fill="#2563a6"/>
+<text x="112" y="387" text-anchor="start" font-size="13">Dense</text>
+<polyline points="82.00,290.06 162.43,275.44 242.86,246.86 323.29,214.51 403.71,181.71 484.14,148.85 564.57,116.00 645.00,83.14" fill="none" stroke="#ac531d" stroke-width="2.8"/>
+<circle cx="82.00" cy="290.06" r="3.5" fill="#ac531d"/>
+<circle cx="162.43" cy="275.44" r="3.5" fill="#ac531d"/>
+<circle cx="242.86" cy="246.86" r="3.5" fill="#ac531d"/>
+<circle cx="323.29" cy="214.51" r="3.5" fill="#ac531d"/>
+<circle cx="403.71" cy="181.71" r="3.5" fill="#ac531d"/>
+<circle cx="484.14" cy="148.85" r="3.5" fill="#ac531d"/>
+<circle cx="564.57" cy="116.00" r="3.5" fill="#ac531d"/>
+<circle cx="645.00" cy="83.14" r="3.5" fill="#ac531d"/>
+<circle cx="296" cy="382" r="5" fill="#ac531d"/>
+<text x="308" y="387" text-anchor="start" font-size="13">Iterative</text>
+<polyline points="82.00,213.86 162.43,213.82 242.86,213.46 323.29,210.30 403.71,194.67 484.14,165.62 564.57,133.21 645.00,100.40" fill="none" stroke="#18765a" stroke-width="2.8"/>
+<circle cx="82.00" cy="213.86" r="3.5" fill="#18765a"/>
+<circle cx="162.43" cy="213.82" r="3.5" fill="#18765a"/>
+<circle cx="242.86" cy="213.46" r="3.5" fill="#18765a"/>
+<circle cx="323.29" cy="210.30" r="3.5" fill="#18765a"/>
+<circle cx="403.71" cy="194.67" r="3.5" fill="#18765a"/>
+<circle cx="484.14" cy="165.62" r="3.5" fill="#18765a"/>
+<circle cx="564.57" cy="133.21" r="3.5" fill="#18765a"/>
+<circle cx="645.00" cy="100.40" r="3.5" fill="#18765a"/>
+<circle cx="492" cy="382" r="5" fill="#18765a"/>
+<text x="504" y="387" text-anchor="start" font-size="13">HippoRAG</text>
+</g></svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 414" role="img">
+<title>Held-out policies</title><rect width="682" height="414" fill="white"/>
+<g font-family="system-ui,sans-serif" fill="#172637">
+<text x="24" y="31" text-anchor="start" font-size="21">Held-out policies</text>
+<text x="82" y="56" text-anchor="start" font-size="13">Mean answer F1 (%)</text>
+<path d="M82 304.0H645" stroke="#dce4ea"/>
+<text x="74" y="309.0" text-anchor="end" font-size="12">60</text>
+<path d="M82 227.33333333333331H645" stroke="#dce4ea"/>
+<text x="74" y="232.33333333333331" text-anchor="end" font-size="12">70</text>
+<path d="M82 150.66666666666666H645" stroke="#dce4ea"/>
+<text x="74" y="155.66666666666666" text-anchor="end" font-size="12">80</text>
+<path d="M82 74.0H645" stroke="#dce4ea"/>
+<text x="74" y="79.0" text-anchor="end" font-size="12">90</text>
+<text x="82.0" y="326" text-anchor="middle" font-size="12">0</text>
+<text x="175.83333333333331" y="326" text-anchor="middle" font-size="12">1</text>
+<text x="269.66666666666663" y="326" text-anchor="middle" font-size="12">2</text>
+<text x="363.5" y="326" text-anchor="middle" font-size="12">3</text>
+<text x="457.3333333333333" y="326" text-anchor="middle" font-size="12">4</text>
+<text x="551.1666666666667" y="326" text-anchor="middle" font-size="12">5</text>
+<text x="645.0" y="326" text-anchor="middle" font-size="12">6</text>
+<text x="363" y="354" text-anchor="middle" font-size="14">Mean seconds per query</text>
+<polyline points="151.04,125.11 227.17,252.89" fill="none" stroke="#2563a6" stroke-width="2.8"/>
+<circle cx="151.04" cy="125.11" r="3.5" fill="#2563a6"/>
+<circle cx="227.17" cy="252.89" r="3.5" fill="#2563a6"/>
+<circle cx="100" cy="382" r="5" fill="#2563a6"/>
+<text x="112" y="387" text-anchor="start" font-size="13">Fixed dense / graph</text>
+<polyline points="152.18,125.11" fill="none" stroke="#ac531d" stroke-width="2.8"/>
+<circle cx="152.18" cy="125.11" r="3.5" fill="#ac531d"/>
+<circle cx="296" cy="382" r="5" fill="#ac531d"/>
+<text x="308" y="387" text-anchor="start" font-size="13">Learned router</text>
+<polyline points="141.98,125.11" fill="none" stroke="#18765a" stroke-width="2.8"/>
+<circle cx="141.98" cy="125.11" r="3.5" fill="#18765a"/>
+<circle cx="492" cy="382" r="5" fill="#18765a"/>
+<text x="504" y="387" text-anchor="start" font-size="13">Oracle</text>
+</g></svg>

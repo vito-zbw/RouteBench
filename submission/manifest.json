@@ -1,0 +1,60 @@
+{
+  "scope": {
+    "parents": 25,
+    "passages": 399,
+    "queries": 89,
+    "cells": 267,
+    "split_counts": {
+      "train": 72,
+      "validation": 11,
+      "test": 6
+    }
+  },
+  "upstream_sha": "b144c46df14cabe5f5822d8caded4bec5f709461",
+  "model_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+  "policy_sha256": "e900ea7b53cc3816c089c5610bcf27b46b746cf1c9b5b321092cd51053ce3cf9",
+  "prepared_inputs": {
+    "corpus.json": "b3c6c1716979e2347820197419c3168347c40072f103fddc666ea6bc11159be2",
+    "queries.json": "3fcce8a52489831ab03ad0b155b0d20d0e3cd87aa68c38b137bfe9b7b1e0ca1a",
+    "evaluation.json": "518896e86328a85eb9f35809dcd64c14dd8e85232529ccc29b679a483de70983",
+    "support_map.json": "36ee73f517a75ba272a246d05893997a7e29347ef52faaa1338e327a082bffac",
+    "equivalent_pids.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "split.json": "de1f6e2dc728fe107b679583b004a3b77692160a9ac09d5f4b4ed60cb3599835"
+  },
+  "run_artifact_sha256": {
+    "v1-bounded-full-01/scores.json": "dab85d230f405859bd23b90fabb718bc1859e16dc3341d1ac9a1e88a453156e8",
+    "v1-bounded-sweep-01/sweep.json": "014910addca4efdcb05059184d355afe10e9f6943b72f09109e0afae666e6901",
+    "v1-bounded-router-01/policy.json": "e900ea7b53cc3816c089c5610bcf27b46b746cf1c9b5b321092cd51053ce3cf9",
+    "v1-bounded-router-01/results.json": "9e705bf61aebbde9856e7976880de569d6034a52ec29ea394b2e1df1c0390b0f",
+    "v1-bounded-router-live-01/summary.json": "82e435e446751f480983095cc3f939a2428d24ed256d198e19366a0080ad26ed"
+  },
+  "build": {
+    "dense_s": 21.29882275,
+    "dense_index_bytes": 1335804,
+    "graph_rebuild_s": 22.84,
+    "graph_files_bytes": 92978688,
+    "extraction_recorded_rpc_s": 5515.369888112003,
+    "extraction_attempts": 855,
+    "extraction_failed_attempts": 44,
+    "extraction_input_tokens": 407740,
+    "extraction_output_tokens": 141045,
+    "router_index_union_s_accounted": 5559.508710862003,
+    "train_matrix_online_s": 541.746472517,
+    "train_matrix_llm_tokens": 262512
+  },
+  "live": {
+    "queries": 6,
+    "means": {
+      "em": 0.8333333333333334,
+      "f1": 0.8333333333333334,
+      "routing_ms": 49.426132,
+      "total_ms": 1742.4240278333334,
+      "historic_plan_ms": 735.7950066666667,
+      "historic_f1_same_plan": 0.8333333333333334
+    },
+    "same_answers": 6,
+    "same_rankings": 6,
+    "calls": 6,
+    "failed_calls": 0
+  }
+}

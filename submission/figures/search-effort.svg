@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 414" role="img">
+<title>Dense retrieval versus HNSW effort</title><rect width="682" height="414" fill="white"/>
+<g font-family="system-ui,sans-serif" fill="#172637">
+<text x="24" y="31" text-anchor="start" font-size="21">Dense retrieval versus HNSW effort</text>
+<text x="82" y="56" text-anchor="start" font-size="13">Mean overlap or recall (%)</text>
+<path d="M82 304.0H645" stroke="#dce4ea"/>
+<text x="74" y="309.0" text-anchor="end" font-size="12">75</text>
+<path d="M82 258.0H645" stroke="#dce4ea"/>
+<text x="74" y="263.0" text-anchor="end" font-size="12">80</text>
+<path d="M82 212.0H645" stroke="#dce4ea"/>
+<text x="74" y="217.0" text-anchor="end" font-size="12">85</text>
+<path d="M82 166.0H645" stroke="#dce4ea"/>
+<text x="74" y="171.0" text-anchor="end" font-size="12">90</text>
+<path d="M82 120.0H645" stroke="#dce4ea"/>
+<text x="74" y="125.0" text-anchor="end" font-size="12">95</text>
+<path d="M82 74.0H645" stroke="#dce4ea"/>
+<text x="74" y="79.0" text-anchor="end" font-size="12">100</text>
+<text x="82.0" y="326" text-anchor="middle" font-size="12">8</text>
+<text x="194.6" y="326" text-anchor="middle" font-size="12">16</text>
+<text x="307.2" y="326" text-anchor="middle" font-size="12">32</text>
+<text x="419.8" y="326" text-anchor="middle" font-size="12">64</text>
+<text x="532.4" y="326" text-anchor="middle" font-size="12">128</text>
+<text x="645.0" y="326" text-anchor="middle" font-size="12">256</text>
+<text x="363" y="354" text-anchor="middle" font-size="14">HNSW ef (powers of two)</text>
+<polyline points="82.00,136.02 194.60,92.61 307.20,74.00 419.80,74.00 532.40,74.00 645.00,74.00" fill="none" stroke="#2563a6" stroke-width="2.8"/>
+<circle cx="82.00" cy="136.02" r="3.5" fill="#2563a6"/>
+<circle cx="194.60" cy="92.61" r="3.5" fill="#2563a6"/>
+<circle cx="307.20" cy="74.00" r="3.5" fill="#2563a6"/>
+<circle cx="419.80" cy="74.00" r="3.5" fill="#2563a6"/>
+<circle cx="532.40" cy="74.00" r="3.5" fill="#2563a6"/>
+<circle cx="645.00" cy="74.00" r="3.5" fill="#2563a6"/>
+<circle cx="100" cy="382" r="5" fill="#2563a6"/>
+<text x="112" y="387" text-anchor="start" font-size="13">Exact top-5 overlap</text>
+<polyline points="82.00,252.31 194.60,235.09 307.20,209.24 419.80,209.24 532.40,209.24 645.00,209.24" fill="none" stroke="#ac531d" stroke-width="2.8"/>
+<circle cx="82.00" cy="252.31" r="3.5" fill="#ac531d"/>
+<circle cx="194.60" cy="235.09" r="3.5" fill="#ac531d"/>
+<circle cx="307.20" cy="209.24" r="3.5" fill="#ac531d"/>
+<circle cx="419.80" cy="209.24" r="3.5" fill="#ac531d"/>
+<circle cx="532.40" cy="209.24" r="3.5" fill="#ac531d"/>
+<circle cx="645.00" cy="209.24" r="3.5" fill="#ac531d"/>
+<circle cx="296" cy="382" r="5" fill="#ac531d"/>
+<text x="308" y="387" text-anchor="start" font-size="13">Gold Recall@5</text>
+</g></svg>

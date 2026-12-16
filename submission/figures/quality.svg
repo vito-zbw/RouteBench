@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 682 414" role="img">
+<title>Answer quality by query type</title><rect width="682" height="414" fill="white"/>
+<g font-family="system-ui,sans-serif" fill="#172637">
+<text x="24" y="31" text-anchor="start" font-size="21">Answer quality by query type</text>
+<text x="82" y="56" text-anchor="start" font-size="13">Mean answer F1 (%)</text>
+<path d="M82 304.0H645" stroke="#dce4ea"/>
+<text x="74" y="309.0" text-anchor="end" font-size="12">0</text>
+<path d="M82 246.5H645" stroke="#dce4ea"/>
+<text x="74" y="251.5" text-anchor="end" font-size="12">15</text>
+<path d="M82 189.0H645" stroke="#dce4ea"/>
+<text x="74" y="194.0" text-anchor="end" font-size="12">30</text>
+<path d="M82 131.5H645" stroke="#dce4ea"/>
+<text x="74" y="136.5" text-anchor="end" font-size="12">45</text>
+<path d="M82 74.0H645" stroke="#dce4ea"/>
+<text x="74" y="79.0" text-anchor="end" font-size="12">60</text>
+<text x="82.0" y="326" text-anchor="middle" font-size="12">All 89</text>
+<text x="363.5" y="326" text-anchor="middle" font-size="12">Derived single-hop</text>
+<text x="645.0" y="326" text-anchor="middle" font-size="12">Original multi-hop</text>
+<text x="363" y="354" text-anchor="middle" font-size="14">Query cohort</text>
+<polyline points="82.00,179.12 363.50,142.31 645.00,273.33" fill="none" stroke="#2563a6" stroke-width="2.8"/>
+<circle cx="82.00" cy="179.12" r="3.5" fill="#2563a6"/>
+<circle cx="363.50" cy="142.31" r="3.5" fill="#2563a6"/>
+<circle cx="645.00" cy="273.33" r="3.5" fill="#2563a6"/>
+<circle cx="100" cy="382" r="5" fill="#2563a6"/>
+<text x="112" y="387" text-anchor="start" font-size="13">Dense</text>
+<polyline points="82.00,178.50 363.50,141.46 645.00,273.33" fill="none" stroke="#ac531d" stroke-width="2.8"/>
+<circle cx="82.00" cy="178.50" r="3.5" fill="#ac531d"/>
+<circle cx="363.50" cy="141.46" r="3.5" fill="#ac531d"/>
+<circle cx="645.00" cy="273.33" r="3.5" fill="#ac531d"/>
+<circle cx="296" cy="382" r="5" fill="#ac531d"/>
+<text x="308" y="387" text-anchor="start" font-size="13">Iterative</text>
+<polyline points="82.00,134.37 363.50,80.09 645.00,273.33" fill="none" stroke="#18765a" stroke-width="2.8"/>
+<circle cx="82.00" cy="134.37" r="3.5" fill="#18765a"/>
+<circle cx="363.50" cy="80.09" r="3.5" fill="#18765a"/>
+<circle cx="645.00" cy="273.33" r="3.5" fill="#18765a"/>
+<circle cx="492" cy="382" r="5" fill="#18765a"/>
+<text x="504" y="387" text-anchor="start" font-size="13">HippoRAG</text>
+</g></svg>

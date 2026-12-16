@@ -21,3 +21,7 @@ Extract into an empty project directory. Open that directory as a local Codex pr
 | [SOURCES.md](SOURCES.md) | Primary sources and verification boundaries |
 
 Primary result = paired measurements for three retrieval strategies. The router is a second experiment using those measurements. The deadline and full-study milestones are tracked separately. No dashboard, hosted service or paid API is needed.
+
+## Bounded submission
+
+The completed 25-parent benchmark, router evaluation, dense effort sweep and workload analysis are documented in [submission/report.md](submission/report.md). See [submission/README.md](submission/README.md) for the aggregate exports and reproduction commands.
