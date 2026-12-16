@@ -25,6 +25,7 @@ uv sync --frozen
 uv run ruff check .
 uv run pytest -q -m 'not live'
 uv run routebench doctor
+uv run routebench doctor --model qwen2.5:7b
 uv run routebench data prepare --dataset musique-v1 --seed 42
 uv run routebench data audit
 uv run routebench pilot --stage extraction --passages 32

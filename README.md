@@ -1,7 +1,7 @@
 # Cost-aware routing for multi-hop retrieval
 Implementation plan for Codex • CSC2508 • MacBook Pro M5 Pro, 24 GB • 48 hours
 
-This directory contains specifications and an initial offline CLI scaffold. Only `uv run routebench doctor` is implemented; the other study commands in RUNBOOK.md are planned interfaces. No benchmark or model download has happened. Check STATUS.md for setup and GitHub hosting progress.
+This directory contains specifications and an initial local inference scaffold. `uv run routebench doctor` and `uv run routebench pilot --artifact-root /absolute/private/path` are implemented. The pilot uses invented text to measure Ollama inference only; it is not a HippoRAG extraction benchmark. Other study commands in RUNBOOK.md remain planned interfaces. Check STATUS.md for measured progress and blockers.
 
 ## Start here
 Extract into an empty project directory. Open that directory as a local Codex project on the Mac. Use the first prompt in TASKS.md. Keep this folder as the Git root. Begin the 48-hour clock at kickoff and record the actual submission cutoff in local time. If the deadline is earlier, reserve the final six hours first.
