@@ -1,0 +1,165 @@
+"""Resumable HippoRAG v1 passage extraction for any prepared corpus.
+
+Runs the original v1 NER and OpenIE prompts through a local model server
+(vLLM on CUDA/ROCm, or Ollama). Work can be split across GPUs: start one
+process per shard (``--shard I --of N``), each with its own model server, all
+writing per-passage checkpoints into the same ``--output``. Each shard keeps its
+own call ledger, so build cost is the sum of recorded call time and tokens.
+
+Passes:
+  default   primary protocol (NER 256 / OpenIE 512 output tokens), as in the pilot
+  --repair  only passages that failed: NER 512 / OpenIE 1024, then a compact
+            "at most 16 triples" instruction; repaired rows are tagged
+  --finalize  check every passage is present, then write the HippoRAG input files
+"""
+
+import argparse
+import fcntl
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from routebench.data.prepare import REVISION, digest  # noqa: E402
+from routebench.inference import factory  # noqa: E402
+from routebench.inference.ollama import InferenceError  # noqa: E402
+from routebench.ledger import Ledger  # noqa: E402
+from routebench.retrieval.hippo_extraction import extract_passage, load_prompts  # noqa: E402
+
+
+def write_json(path: Path, value: object) -> None:
+    temporary = path.with_suffix(f".tmp{time.monotonic_ns()}")
+    temporary.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(path)
+
+
+def load_corpus(prepared: Path) -> list[dict]:
+    raw = (prepared / "corpus.json").read_bytes()
+    manifest = json.loads((prepared / "data_manifest.json").read_bytes())
+    if manifest["outputs"]["corpus.json"] != digest(raw):
+        raise SystemExit("Prepared corpus changed since preparation")
+    corpus = json.loads(raw)
+    if len({row["pid"] for row in corpus}) != len(corpus):
+        raise SystemExit("Duplicate passage IDs in corpus")
+    return corpus
+
+
+def finalize(corpus: list[dict], output: Path, name: str, tag: str) -> None:
+    checkpoint = output / "passages"
+    missing = [row["pid"] for row in corpus if not (checkpoint / f'{row["pid"]}.json').exists()]
+    if missing:
+        raise SystemExit(f"{len(missing)} passages missing, e.g. {missing[:5]}; run --repair")
+    docs = []
+    for row in corpus:
+        result = json.loads((checkpoint / f'{row["pid"]}.json').read_bytes())
+        if result["pid"] != row["pid"] or result["passage"] != f'{row["title"]}\n{row["text"]}':
+            raise SystemExit(f"Checkpoint mismatch for {row['pid']}")
+        docs.append(result)
+    (output / "output").mkdir(exist_ok=True)
+    (output / "data").mkdir(exist_ok=True)
+    write_json(output / "output" / f"openie_{name}_results_ner_{tag}_{len(docs)}.json",
+               {"docs": docs})
+    write_json(output / "data" / f"{name}_corpus.json",
+               [{"title": row["title"], "text": row["text"]} for row in corpus])
+    write_json(output / "row_to_pid.json", [row["pid"] for row in docs])
+    protocols: dict[str, int] = {}
+    for row in docs:
+        protocols[row.get("protocol", "primary")] = protocols.get(row.get("protocol", "primary"), 0) + 1
+    print(json.dumps({"finalized": len(docs), "protocols": protocols}), flush=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--prepared", required=True, type=Path)
+    parser.add_argument("--upstream", required=True, type=Path, help="Pinned HippoRAG v1 git checkout")
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--name", default="study", help="Corpus name passed to HippoRAG")
+    parser.add_argument("--tag", required=True, help="Model tag in HippoRAG file names, e.g. qwen2.5-7b")
+    parser.add_argument("--shard", type=int, default=0)
+    parser.add_argument("--of", type=int, default=1)
+    parser.add_argument("--repair", action="store_true")
+    parser.add_argument("--finalize", action="store_true")
+    parser.add_argument("--max-consecutive-failures", type=int, default=3)
+    factory.add_arguments(parser)
+    args = parser.parse_args()
+    if not 0 <= args.shard < args.of:
+        parser.error("--shard must be in [0, --of)")
+    corpus = load_corpus(args.prepared)
+    args.output.mkdir(parents=True, exist_ok=True)
+    if args.finalize:
+        finalize(corpus, args.output, args.name, args.tag)
+        return
+    model_hash = factory.model_fingerprint(args)
+    prompts = load_prompts(args.upstream)
+    fingerprint = {
+        "corpus": digest((args.prepared / "corpus.json").read_bytes()), "upstream": REVISION,
+        "backend": args.backend, "model": args.model, "digest": model_hash,
+        "prompts": digest(json.dumps(prompts, sort_keys=True).encode()),
+        "driver": digest(Path(__file__).read_bytes()),
+    }
+    frozen = args.output / "inputs.json"
+    if frozen.exists():
+        if json.loads(frozen.read_bytes()) != fingerprint:
+            parser.error("Extraction inputs changed; use the original settings or a new output")
+    else:
+        write_json(frozen, fingerprint)
+    checkpoint = args.output / "passages"
+    checkpoint.mkdir(exist_ok=True)
+    mine = [row for index, row in enumerate(corpus) if index % args.of == args.shard]
+    label = f"shard{args.shard}of{args.of}" + ("-repair" if args.repair else "")
+    with (args.output / f"worker-{label}.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            parser.error("Another worker owns this shard")
+        ledger = Ledger(args.output / f"calls-{label}.sqlite")
+        client = factory.make_client(args, ledger, model_hash)
+        attempts = ([("repair-v1", {"ner_tokens": 512, "openie_tokens": 1024}),
+                     ("repair-compact", {"ner_tokens": 512, "openie_tokens": 1024, "compact": True})]
+                    if args.repair else [("primary", {})])
+        done = failed = consecutive = 0
+        try:
+            for row in mine:
+                pid = row["pid"]
+                target = checkpoint / f"{pid}.json"
+                if target.exists():
+                    done += 1
+                    continue
+                passage = f'{row["title"]}\n{row["text"]}'
+                result = None
+                for protocol, settings in attempts:
+                    start = time.perf_counter()
+                    try:
+                        extraction = extract_passage(passage, prompts, client, cache=True, **settings)
+                        result = {**row, **extraction, "protocol": protocol}
+                        break
+                    except InferenceError as exc:
+                        with (args.output / f"failures-{label}.jsonl").open("a", encoding="utf-8") as log:
+                            log.write(json.dumps({"pid": pid, "protocol": protocol, "error": str(exc),
+                                                  "seconds": time.perf_counter() - start}) + "\n")
+                if result is None:
+                    failed += 1
+                    consecutive += 1
+                    if consecutive >= args.max_consecutive_failures and not args.repair:
+                        print("Stopping after repeated failures; check the model server", flush=True)
+                        break
+                    continue
+                write_json(target, result)
+                done += 1
+                consecutive = 0
+                if done % 50 == 0:
+                    print(json.dumps({"shard": label, "done": done, "of": len(mine),
+                                      "failed": failed}), flush=True)
+        finally:
+            ledger.close()
+    print(json.dumps({"shard": label, "done": done, "assigned": len(mine), "failed": failed}),
+          flush=True)
+    if failed:
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()

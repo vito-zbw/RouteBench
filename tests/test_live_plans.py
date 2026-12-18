@@ -4,7 +4,7 @@ from typing import Any
 
 from routebench.inference.ollama import OllamaClient
 from routebench.ledger import Ledger
-from routebench.retrieval.live_plans import make_plans
+from routebench.retrieval.live_plans import ANSWER_TOKENS, make_plans, parse_answer
 
 
 def test_same_ranked_evidence_gets_same_answer_prompt(tmp_path: Path) -> None:
@@ -58,4 +58,32 @@ def test_runner_links_retry_and_unknown_usage_to_the_correct_cell(tmp_path: Path
            WHERE qid='q' GROUP BY plan ORDER BY plan"""
     ).fetchall() == [("dense", 2, 1, 1), ("graph", 1, 1, 0), ("iterative", 1, 1, 0)]
     runner.close()
+    ledger.close()
+
+
+def test_parse_answer_takes_last_answer_line() -> None:
+    assert parse_answer("Ada wrote it.\nShe was born in Oslo.\nAnswer: Oslo") == "Oslo"
+    assert parse_answer("**Answer:** Oslo, Norway") == "Oslo, Norway"
+    assert parse_answer("answer: x\nAnswer: y") == "y"
+    assert parse_answer("I think Oslo") == "UNKNOWN"
+
+
+def test_all_plans_share_answer_budget(tmp_path: Path) -> None:
+    budgets = []
+
+    def transport(_url: str, payload: dict[str, Any], _timeout: float) -> dict[str, Any]:
+        if "format" in payload:
+            return {"model": "fixture", "message": {"content": json.dumps(
+                {"fact": "", "query": "", "stop": True})}}
+        budgets.append(payload["options"]["num_predict"])
+        return {"model": "fixture", "message": {"content": "Because.\nAnswer: Ada"},
+                "done_reason": "length"}
+
+    ledger = Ledger(tmp_path / "calls.sqlite")
+    client = OllamaClient(ledger, model="fixture", digest="fixture", transport=transport)
+    passages = {str(i): f"Title {i}\nInvented evidence {i}" for i in range(6)}
+    plans = make_plans(passages, lambda _text, k: [(pid, 1.0) for pid in list(passages)[:k]],
+                       lambda _text: list(passages)[:5], client, lambda text: len(text.split()))
+    assert {plan("Who?").answer for plan in plans.values()} == {"Ada"}
+    assert budgets == [ANSWER_TOKENS] * 3
     ledger.close()

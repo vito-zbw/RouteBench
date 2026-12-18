@@ -52,6 +52,7 @@ class Result:
     input_tokens: int | None
     output_tokens: int | None
     cached: bool
+    truncated: bool = False
 
 
 class OllamaClient:
@@ -73,6 +74,7 @@ class OllamaClient:
         messages: list[dict[str, str]] | None = None,
         validate: Callable[[dict[str, Any]], None] | None = None,
         cache: bool = False, max_attempts: int = 2, num_predict: int = 128,
+        allow_truncation: bool = False,
     ) -> Result:
         if max_attempts < 1:
             raise ValueError("max_attempts must be positive")
@@ -93,6 +95,7 @@ class OllamaClient:
             start = time.perf_counter_ns()
             raw: dict[str, Any] = {}
             content: str | None = None
+            truncated = False
             try:
                 raw = self.transport(self.url, payload, self.timeout)
                 message = raw.get("message")
@@ -102,7 +105,11 @@ class OllamaClient:
                 if not isinstance(content, str) or not content.strip():
                     raise InferenceError("Empty response")
                 if raw.get("done_reason") == "length":
-                    raise InferenceError("Generation truncated")
+                    # Free-text answers may stop at the shared output cap; they are scored
+                    # as they stand instead of retried, identically for every plan.
+                    if schema is not None or not allow_truncation:
+                        raise InferenceError("Generation truncated")
+                    truncated = True
                 if schema is not None:
                     parsed = json.loads(content)
                     if not isinstance(parsed, dict):
@@ -129,5 +136,5 @@ class OllamaClient:
                 content if cache else None,
             )
             if content is not None:
-                return Result(content, input_tokens, output_tokens, False)
+                return Result(content, input_tokens, output_tokens, False, truncated)
         raise InferenceError(f"{max_attempts} attempts failed: {last_error}")

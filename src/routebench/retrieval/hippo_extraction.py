@@ -1,4 +1,4 @@
-"""Route the two passage extraction calls from HippoRAG v1 through local Ollama."""
+"""Route the two passage extraction calls from HippoRAG v1 through a local model server."""
 
 import ast
 import json
@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 from routebench.data.prepare import REVISION
-from routebench.inference.ollama import OllamaClient
 
 NER_SCHEMA = {
     "type": "object",
@@ -58,9 +57,14 @@ def validate_triples(value: dict[str, Any]) -> None:
             raise ValueError("Each triple must contain three nonempty strings")
 
 
+COMPACT = ("\nReturn at most 16 concise triples covering the most important facts.")
+
+
 def extract_passage(
-    passage: str, prompts: dict[str, str], client: OllamaClient, *, cache: bool = False,
+    passage: str, prompts: dict[str, str], client: Any, *, cache: bool = False,
+    ner_tokens: int = 256, openie_tokens: int = 512, compact: bool = False,
 ) -> dict[str, Any]:
+    """``ner_tokens``/``openie_tokens``/``compact`` are only raised for the repair pass."""
     ner_messages = [
         {"role": "system", "content": prompts["ner_instruction"]},
         {"role": "user", "content": f'Paragraph:\n```\n{prompts["one_shot_passage"]}\n```\n'},
@@ -68,11 +72,12 @@ def extract_passage(
         {"role": "user", "content": prompts["ner_user_input"].format(user_input=passage)},
     ]
     ner = client.chat("", stage=f"v1-ner:{REVISION}", messages=ner_messages, schema=NER_SCHEMA,
-                      validate=validate_entities, num_predict=256, cache=cache)
+                      validate=validate_entities, num_predict=ner_tokens, cache=cache)
     entities = sorted(set(json.loads(ner.content)["named_entities"]))
     frame = prompts["openie_post_ner_frame"]
     triple_messages = [
-        {"role": "system", "content": prompts["openie_post_ner_instruction"]},
+        {"role": "system", "content": prompts["openie_post_ner_instruction"]
+         + (COMPACT if compact else "")},
         {"role": "user", "content": frame.format(
             passage=prompts["one_shot_passage"], named_entity_json=prompts["one_shot_passage_entities"],
         )},
@@ -83,7 +88,7 @@ def extract_passage(
     ]
     openie = client.chat("", stage=f"v1-openie:{REVISION}", messages=triple_messages,
                          schema=TRIPLE_SCHEMA, validate=validate_triples,
-                         num_predict=512, cache=cache)
+                         num_predict=openie_tokens, cache=cache)
     return {
         "passage": passage, "extracted_entities": entities,
         "extracted_triples": json.loads(openie.content)["triples"],
@@ -91,7 +96,7 @@ def extract_passage(
 
 
 def extract_query_entities(
-    question: str, prompts: dict[str, str], client: OllamaClient,
+    question: str, prompts: dict[str, str], client: Any,
 ) -> list[str]:
     messages = [
         {"role": "system", "content": "You're a very effective entity extraction system."},

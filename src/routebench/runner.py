@@ -23,6 +23,7 @@ class Query:
 class Output:
     ranked_ids: tuple[str, ...]
     answer: str
+    raw: str = ""
 
 
 Plan = Callable[[str], Output]
@@ -42,6 +43,7 @@ class PairedRunner:
             """CREATE TABLE IF NOT EXISTS results (
                 run_id TEXT NOT NULL, qid TEXT NOT NULL, plan TEXT NOT NULL,
                 ranked_ids TEXT NOT NULL, answer TEXT NOT NULL, total_ms REAL NOT NULL,
+                raw_output TEXT NOT NULL DEFAULT '',
                 PRIMARY KEY (run_id, qid, plan)
             )"""
         )
@@ -133,9 +135,10 @@ class PairedRunner:
                 elapsed = (time.perf_counter_ns() - start) / 1_000_000
                 with self.db:
                     self.db.execute(
-                        "INSERT INTO results VALUES (?, ?, ?, ?, ?, ?)",
+                        "INSERT INTO results (run_id, qid, plan, ranked_ids, answer, total_ms, "
+                        "raw_output) VALUES (?, ?, ?, ?, ?, ?, ?)",
                         (self.run_id, query.qid, name, json.dumps(output.ranked_ids),
-                         output.answer, elapsed),
+                         output.answer, elapsed, output.raw),
                     )
                 completed += 1
         return completed
