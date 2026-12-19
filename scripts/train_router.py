@@ -18,7 +18,11 @@ from scipy.special import logsumexp
 from transformers import AutoModel, AutoTokenizer
 
 from routebench.retrieval.contriever import (
-    CONTRIEVER, REVISION, DenseIndex, default_device, local_only,
+    CONTRIEVER,
+    REVISION,
+    DenseIndex,
+    default_device,
+    local_only,
 )
 from routebench.router import PLANS, Observation, oracle, select_label
 

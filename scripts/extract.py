@@ -22,11 +22,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from routebench.data.prepare import REVISION, digest  # noqa: E402
-from routebench.inference import factory  # noqa: E402
-from routebench.inference.ollama import InferenceError  # noqa: E402
-from routebench.ledger import Ledger  # noqa: E402
-from routebench.retrieval.hippo_extraction import extract_passage, load_prompts  # noqa: E402
+from routebench.data.prepare import REVISION, digest
+from routebench.inference import factory
+from routebench.inference.ollama import InferenceError
+from routebench.ledger import Ledger
+from routebench.retrieval.hippo_extraction import extract_passage, load_prompts
 
 
 def write_json(path: Path, value: object) -> None:
