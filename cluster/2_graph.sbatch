@@ -1,7 +1,8 @@
 #!/bin/bash
 # Stage 2: repair failed extractions, finalize, then build the HippoRAG v1 graph.
 #SBATCH --job-name=rb-graph
-#SBATCH --gres=gpu:rtx_4090:1   # the 7B model needs a 24 GB GPU; type name from sinfo
+#SBATCH --partition=gpunodes
+#SBATCH --gres=gpu:rtx_4090:1   # the 7B model needs a 24 GB GPU; RTX 4090 nodes have 32 CPUs, ~117 GB RAM
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=96G
 #SBATCH --time=06:00:00

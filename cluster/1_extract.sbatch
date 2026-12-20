@@ -3,7 +3,8 @@
 # Each task runs its own vLLM server on its node's loopback. Resumable: resubmit to continue.
 #SBATCH --job-name=rb-extract
 #SBATCH --array=0-3
-#SBATCH --gres=gpu:rtx_4090:1   # the 7B model needs a 24 GB GPU; type name from sinfo
+#SBATCH --partition=gpunodes
+#SBATCH --gres=gpu:rtx_4090:1   # the 7B model needs a 24 GB GPU; RTX 4090 nodes have 32 CPUs, ~117 GB RAM
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=08:00:00

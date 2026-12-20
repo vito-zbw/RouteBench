@@ -58,7 +58,8 @@ than 20 GB. To see the GPU type names SLURM uses on each node, run on the login 
 sinfo -o "%30N %40G %P"
 ```
 
-The job scripts ask for `--gres=gpu:rtx_4090:1`, the name the U of T cluster uses. On
+The job scripts ask for `--partition=gpunodes --gres=gpu:rtx_4090:1`, the names the U of T
+cluster uses (its 4090 nodes have 32 CPUs and about 117 GB of memory). On
 another cluster, put the name `sinfo` shows in the `#SBATCH --gres` line of `1_extract`,
 `2_graph` and `3_matrix`, and add a `--partition` line if the GPUs sit in their own partition. Keep one GPU type for a whole
 study, so the timings are comparable. `RB_GPU_NAME=` turns the name check off.

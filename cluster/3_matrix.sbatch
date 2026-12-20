@@ -2,7 +2,8 @@
 # Stage 3: the timed paired matrix on ONE GPU (single worker), then the efSearch sweep
 # and the router. Resumable: resubmit with the same RB_STUDY to continue where it stopped.
 #SBATCH --job-name=rb-matrix
-#SBATCH --gres=gpu:rtx_4090:1   # the 7B model needs a 24 GB GPU; type name from sinfo
+#SBATCH --partition=gpunodes
+#SBATCH --gres=gpu:rtx_4090:1   # the 7B model needs a 24 GB GPU; RTX 4090 nodes have 32 CPUs, ~117 GB RAM
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=24:00:00
