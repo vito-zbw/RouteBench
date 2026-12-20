@@ -65,10 +65,10 @@ if they have none, the jobs still run and the messages are just skipped.
 
 ```bash
 export RB_PARENTS=25 RB_STUDY=musique-smoke RB_LIMIT=30
-RB_SETUP=data RB_DATASETS=musique sbatch cluster/0_setup.sbatch   # 25-parent cohort
-sbatch --array=0-0 cluster/1_extract.sbatch
-sbatch --dependency=afterok:<extract job id> cluster/2_graph.sbatch
-sbatch --dependency=afterok:<graph job id> cluster/3_matrix.sbatch
+d=$(RB_SETUP=data RB_DATASETS=musique sbatch --parsable cluster/0_setup.sbatch)   # 25-parent cohort
+e=$(sbatch --parsable --array=0-0 --dependency=afterok:$d cluster/1_extract.sbatch)
+g=$(sbatch --parsable --dependency=afterok:$e cluster/2_graph.sbatch)
+sbatch --dependency=afterok:$g cluster/3_matrix.sbatch
 ```
 
 Check `results/musique-smoke/summary.json`: iterative should no longer
@@ -79,13 +79,14 @@ equal dense on every question, and answers should come from the `Answer:` line.
 ```bash
 unset RB_PARENTS RB_LIMIT
 export RB_STUDY=musique-full-01
-sbatch cluster/1_extract.sbatch                      # 4 shards by default (--array=0-3)
-sbatch --dependency=afterok:<id> cluster/2_graph.sbatch
-sbatch --dependency=afterok:<id> cluster/3_matrix.sbatch
+e=$(sbatch --parsable cluster/1_extract.sbatch)       # 4 shards by default (--array=0-3)
+g=$(sbatch --parsable --dependency=afterok:$e cluster/2_graph.sbatch)
+sbatch --dependency=afterok:$g cluster/3_matrix.sbatch
 ```
 
-All three stages resume: resubmit the same job with the same `RB_STUDY` after a
-timeout. Do not change settings between resubmissions; the drivers refuse to mix
+If a stage fails, the jobs queued after it never start: `scancel` them, fix the
+problem, and queue the rest again. All three stages resume: resubmit the same job
+with the same `RB_STUDY` after a timeout. Do not change settings between resubmissions; the drivers refuse to mix
 fingerprints and will ask for a new output directory or run ID instead.
 
 Full outputs stay on scratch under `workspace/runs/$RB_STUDY/`, and the small files
