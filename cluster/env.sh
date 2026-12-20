@@ -2,17 +2,27 @@
 # Everything heavy lives under $RB_ROOT (scratch space), never inside the git checkout.
 
 # Big files (environments, model weights, datasets, graphs, results) all live under
-# RB_ROOT. Point it at your own folder on the GPU cluster's scratch space, e.g.
-#   export RB_ROOT=/scratch/scratch-space/expires-2027-Jan-31/<you>/routebench
-# Pick an expiry date after the report deadline. Scratch is mounted only on the
-# cluster nodes (not the login node), so every script that touches it runs as a
-# SLURM job. Small results are copied back to RB_RESULTS in home by the jobs.
-: "${RB_ROOT:?Set RB_ROOT to a directory on scratch space (not your home folder)}"
-case "$RB_ROOT" in "$HOME"|"$HOME"/*) echo "RB_ROOT is inside \$HOME, which has a disk quota; use scratch" >&2; return 1 2>/dev/null || exit 1 ;; esac
-export RB_ROOT
-export RB_RESULTS="${RB_RESULTS:-$HOME/routebench-results}"   # small; survives scratch expiry
-export RB_LOGS="$RB_ROOT/logs"
+# RB_ROOT, which defaults to the `workspace` folder inside this repository:
+#   - On the cluster, make `workspace` a symbolic link to your scratch folder, once,
+#     from the login node (the link may dangle there; scratch is mounted only on nodes):
+#       ln -s /scratch/scratch-space/expires-2027-Jan-31/<you>/routebench workspace
+#     Pick an expiry date after the report deadline.
+#   - On a local machine, leave `workspace` as a normal folder (or link it to a big disk).
+# Every script resolves the link, so no path is hard-coded. Small results are copied
+# to RB_RESULTS, which stays in the repository's home folder.
 export RB_REPO="${RB_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd -P)}"
+RB_ROOT="$(readlink -m "${RB_ROOT:-$RB_REPO/workspace}")"   # real path, so containers can bind it
+# Inside a SLURM job, refuse a workspace that resolves into the quota-limited home folder.
+if [ -n "${SLURM_JOB_ID:-}" ] && [ "${RB_ALLOW_HOME:-0}" != 1 ]; then
+    case "$RB_ROOT" in "$(readlink -m "$HOME")"|"$(readlink -m "$HOME")"/*)
+        echo "RB_ROOT ($RB_ROOT) is in your home folder, which has a disk quota." >&2
+        echo "Make $RB_REPO/workspace a link to scratch (see cluster/env.sh)." >&2
+        return 1 2>/dev/null || exit 1 ;;
+    esac
+fi
+export RB_ROOT
+export RB_RESULTS="${RB_RESULTS:-$RB_REPO/results}"   # small; survives scratch expiry
+export RB_LOGS="$RB_ROOT/logs"
 export RB_UPSTREAM="$RB_ROOT/HippoRAG-v1"           # pristine pinned v1 checkout (git)
 export RB_PATCHED="$RB_ROOT/HippoRAG-v1-patched"   # copy with the CPU + device patches applied
 export RB_ENVS="$RB_ROOT/envs"

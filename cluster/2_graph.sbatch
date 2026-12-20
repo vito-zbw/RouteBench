@@ -6,7 +6,7 @@
 #SBATCH --mem=96G
 #SBATCH --time=06:00:00
 #SBATCH --output=rb-graph-%j.out
-source "$SLURM_SUBMIT_DIR/cluster/common.sbatch.sh"
+source "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/common.sbatch.sh"
 source "$RB_REPO/cluster/serve.sh"
 rb_python "$RB_REPO/scripts/extract.py" --prepared "$RB_PREPARED" --upstream "$RB_UPSTREAM" \
     --output "$RB_EXTRACT" --name "$RB_NAME" --tag "$RB_TAG" --repair $(rb_backend_args) || true

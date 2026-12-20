@@ -15,31 +15,36 @@ time limits against the cluster's documentation, and start with the smoke run.
 
 ## Where things live
 
-- **Home (login node):** this repository, the small `rb-*.out` job logs, and
-  `~/routebench-results/<study>/`, where each run copies its result files.
-- **Scratch (cluster nodes only):** everything large, under `RB_ROOT`.
-  Scratch isn't mounted on the login node, so every stage, setup included, runs
-  as a SLURM job. To look at it, use `srun --partition cpunodes ls "$RB_ROOT"`.
-  Scratch folders expire on the date in their name, so pick one that expires
-  after the report deadline. Results are copied to home before then.
+- **`workspace/` in this repository:** everything large (environments, weights,
+  datasets, graphs, full outputs). On the cluster it is a symbolic link to your
+  scratch folder; on a local machine it is a normal folder. No path is
+  hard-coded anywhere else.
+- **`results/` in this repository:** the small result files each run copies back,
+  so they survive the scratch folder's expiry date and can be read from the login node.
+- Scratch is mounted only on the cluster nodes, so on the cluster every stage,
+  setup included, runs as a SLURM job, and the `workspace` link dangles on the login
+  node. To look inside it, use `srun --partition cpunodes ls workspace/`.
 
-## One-time setup
+## One-time setup on the cluster
 
-From the repository folder on the login node:
+From the repository folder on the login node (submit every job from here):
 
 ```bash
-export RB_ROOT=/scratch/scratch-space/expires-2027-Jan-31/<you>/routebench   # your own subfolder
+ln -s /scratch/scratch-space/expires-2027-Jan-31/<you>/routebench workspace
 $EDITOR cluster/env.sh                       # RB_GPU, dataset, model (optional)
 sbatch cluster/0_setup.sbatch                # CPU job: NVIDIA env + HippoRAG + datasets + weights
 # for the AMD nodes as well: RB_SETUP="amd" sbatch cluster/0_setup.sbatch
 ```
 
+Pick a scratch folder whose expiry date is after the report deadline. Inside a job,
+the scripts stop if `workspace` resolves into your home folder, to protect the quota.
+
 The setup job prints `Set RB_MODEL_REVISION=...` at the end of `rb-setup-<id>.out`.
 Copy that line into `cluster/env.sh`. The job needs internet on the CPU node, and
 Python 3.11 (`RB_PYTHON=python3.11`, or a `module load` line added to the job).
 
-`sbatch` passes your shell's exported variables to the job, so export `RB_ROOT`
-(and any other `RB_*` overrides) in the same shell before every `sbatch`.
+`sbatch` passes your shell's exported variables to the job, so export any `RB_*`
+overrides (such as `RB_STUDY` or `RB_PARENTS`) in the same shell before every `sbatch`.
 
 Add a partition or GPU-type line (`#SBATCH --partition=...`, `--constraint=...` or
 `--gres=gpu:<type>:1`) to `1_extract`, `2_graph` and `3_matrix` to match the cluster.
@@ -54,7 +59,7 @@ sbatch --dependency=afterok:<extract job id> cluster/2_graph.sbatch
 sbatch --dependency=afterok:<graph job id> cluster/3_matrix.sbatch
 ```
 
-Check `~/routebench-results/musique-smoke/summary.json`: iterative should no longer
+Check `results/musique-smoke/summary.json`: iterative should no longer
 equal dense on every question, and answers should come from the `Answer:` line.
 
 ## Full run
@@ -71,8 +76,8 @@ All three stages resume: resubmit the same job with the same `RB_STUDY` after a
 timeout. Do not change settings between resubmissions; the drivers refuse to mix
 fingerprints and will ask for a new output directory or run ID instead.
 
-Full outputs stay on scratch under `$RB_ROOT/runs/$RB_STUDY/`, and the small files
-are copied to `~/routebench-results/$RB_STUDY/` at the end of the matrix job:
+Full outputs stay on scratch under `workspace/runs/$RB_STUDY/`, and the small files
+are copied to `results/$RB_STUDY/` at the end of the matrix job:
 
 | Path | Contents |
 |---|---|
@@ -82,9 +87,28 @@ are copied to `~/routebench-results/$RB_STUDY/` at the end of the matrix job:
 | `matrix/sweep/sweep.json` | efSearch sweep |
 | `matrix/router/policy.json`, `results.json` | frozen router policies and held-out results |
 
-Send back the folder `~/routebench-results/<study>/`. It holds `summary.json`,
+Send back the folder `results/<study>/`. It holds `summary.json`,
 `scores.json`, `sweep.json`, the router results, `graph_build.json`,
 `extraction_costs.json` and the data manifest, with no question text beyond IDs.
+
+## Running locally
+
+The same scripts run without SLURM on a Linux machine (or WSL2) with an NVIDIA GPU.
+Leave `workspace/` as a normal folder, or link it to a disk with room (several tens
+of GB; the 7B model alone is about 15 GB), then run the stages with `bash` instead of `sbatch`:
+
+```bash
+bash cluster/setup_nvidia.sh && bash cluster/setup_data.sh
+bash cluster/1_extract.sbatch      # one shard; each stage starts and stops its own vLLM
+bash cluster/2_graph.sbatch
+bash cluster/3_matrix.sbatch
+```
+
+Local timings are a separate study from cluster timings; don't mix them in one matrix.
+A 16 GB GPU such as an RTX 4080 Super can't hold the 7B model in 16-bit precision
+with room left for vLLM's cache, so locally use a 4-bit build (for example
+`RB_MODEL=Qwen/Qwen2.5-7B-Instruct-AWQ` with a new `RB_TAG` and `RB_STUDY`), and
+treat it as its own study.
 
 ## Other datasets
 
