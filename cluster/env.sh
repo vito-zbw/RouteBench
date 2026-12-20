@@ -34,6 +34,17 @@ export APPTAINER_CACHEDIR="$RB_ROOT/cache/apptainer"
 export VLLM_CACHE_ROOT="$RB_ROOT/cache/vllm"
 export TRITON_CACHE_DIR="$RB_ROOT/cache/triton"
 export TORCH_HOME="$RB_ROOT/cache/torch"
+export UV_CACHE_DIR="$RB_ROOT/cache/uv"
+export UV_PYTHON_INSTALL_DIR="$RB_ROOT/python"     # uv's own Python builds
+export UV_LINK_MODE=copy
+
+# The pipeline pins Python 3.11 (pyproject.toml; PyTorch 2.5.1 has no newer wheels), so
+# setup does not use the cluster's python3. It uses uv, which downloads its own 3.11.
+# The cluster's python3 is only used to install uv when uv is not already on PATH.
+export RB_PY_VERSION="${RB_PY_VERSION:-3.11}"
+rb_uv() {
+    if command -v uv >/dev/null 2>&1; then uv "$@"; else "$RB_ENVS/uv/bin/uv" "$@"; fi
+}
 
 # Which GPU family the job runs on: nvidia (RTX 4090, CUDA) or amd (MI350X, ROCm/HIP).
 # Run every timed stage of one study on ONE family, or the latency numbers are not comparable.

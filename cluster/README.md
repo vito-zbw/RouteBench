@@ -40,8 +40,10 @@ Pick a scratch folder whose expiry date is after the report deadline. Inside a j
 the scripts stop if `workspace` resolves into your home folder, to protect the quota.
 
 The setup job prints `Set RB_MODEL_REVISION=...` at the end of `rb-setup-<id>.out`.
-Copy that line into `cluster/env.sh`. The job needs internet on the CPU node, and
-Python 3.11 (`RB_PYTHON=python3.11`, or a `module load` line added to the job).
+Copy that line into `cluster/env.sh`. The job needs internet on the CPU node. The
+pipeline needs Python 3.11, so setup uses uv, which downloads its own Python 3.11
+into `workspace/python`; the cluster's own `python3` (any version) is only used to
+install uv if `uv` isn't already on your PATH.
 
 `sbatch` passes your shell's exported variables to the job, so export any `RB_*`
 overrides (such as `RB_STUDY` or `RB_PARENTS`) in the same shell before every `sbatch`.
