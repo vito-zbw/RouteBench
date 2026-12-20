@@ -6,6 +6,7 @@
 #SBATCH --mem=96G
 #SBATCH --time=06:00:00
 #SBATCH --output=rb-graph-%j.out
+export RB_STAGE=graph
 source "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/common.sbatch.sh"
 source "$RB_REPO/cluster/serve.sh"
 rb_python "$RB_REPO/scripts/extract.py" --prepared "$RB_PREPARED" --upstream "$RB_UPSTREAM" \

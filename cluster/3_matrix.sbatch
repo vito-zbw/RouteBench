@@ -7,6 +7,7 @@
 #SBATCH --mem=64G
 #SBATCH --time=24:00:00
 #SBATCH --output=rb-matrix-%j.out
+export RB_STAGE=matrix
 source "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/common.sbatch.sh"
 source "$RB_REPO/cluster/serve.sh"
 RUN_ID="${RB_RUN_ID:-$RB_STUDY}"

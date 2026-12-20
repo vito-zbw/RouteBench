@@ -7,7 +7,8 @@ rb_vllm serve "$RB_MODEL" --revision "$RB_MODEL_REVISION" --served-model-name "$
     --host 127.0.0.1 --port "$RB_PORT" --seed 42 --max-model-len "$RB_MAX_LEN" \
     --gpu-memory-utilization "$RB_GPU_MEM" --disable-log-requests > "$log" 2>&1 &
 RB_SERVER_PID=$!
-trap 'kill $RB_SERVER_PID 2>/dev/null; wait $RB_SERVER_PID 2>/dev/null' EXIT
+# Stop the server when the job ends (run by notify.sh's exit handler).
+RB_ON_EXIT_HOOK='kill $RB_SERVER_PID 2>/dev/null; wait $RB_SERVER_PID 2>/dev/null'
 for _ in $(seq 1 180); do
     if curl -fsS "http://127.0.0.1:$RB_PORT/v1/models" > /dev/null 2>&1; then
         echo "vLLM ready on port $RB_PORT"; break

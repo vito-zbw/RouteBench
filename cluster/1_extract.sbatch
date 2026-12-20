@@ -9,6 +9,7 @@
 #SBATCH --time=08:00:00
 #SBATCH --output=rb-extract-%A_%a.out
 # Add your partition / GPU-type line, e.g. #SBATCH --partition=... or --constraint=...
+export RB_STAGE=extract
 source "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/common.sbatch.sh"
 source "$RB_REPO/cluster/serve.sh"
 rb_python "$RB_REPO/scripts/extract.py" --prepared "$RB_PREPARED" --upstream "$RB_UPSTREAM" \

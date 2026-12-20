@@ -49,6 +49,18 @@ overrides (such as `RB_STUDY` or `RB_PARENTS`) in the same shell before every `s
 Add a partition or GPU-type line (`#SBATCH --partition=...`, `--constraint=...` or
 `--gres=gpu:<type>:1`) to `1_extract`, `2_graph` and `3_matrix` to match the cluster.
 
+## Phone notifications
+
+Every job posts to the ntfy.sh topic `sbhat_routebench` when it starts, finishes,
+fails, or is stopped (cancelled or out of time). Install the ntfy app and
+subscribe to that topic to get them. Each "done" message names the next step.
+
+ntfy.sh topics are public to anyone who knows the name, so the messages carry
+only the stage, study, job id and outcome, never results or paths. Use another
+topic with `RB_NTFY_TOPIC=my-topic sbatch ...`, or turn them off with
+`RB_NTFY_TOPIC= sbatch ...`. The compute nodes need outbound internet for this;
+if they have none, the jobs still run and the messages are just skipped.
+
 ## Smoke run first (25 parent questions, about an hour)
 
 ```bash

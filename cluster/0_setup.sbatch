@@ -11,6 +11,8 @@
 #SBATCH --output=rb-setup-%j.out
 set -euo pipefail
 source "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/env.sh"
+export RB_STAGE=setup
+source "$RB_REPO/cluster/notify.sh"
 mkdir -p "$RB_ROOT" "$RB_LOGS" "$RB_RESULTS"
 echo "setup on $(hostname) into $RB_ROOT"
 curl -fsS -o /dev/null https://pypi.org/simple/ || { echo "No internet on this node; ask which partition can download" >&2; exit 2; }
