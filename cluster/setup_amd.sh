@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-time setup for AMD (MI350X) nodes. Run on a login node with internet and Apptainer.
+# One-time setup for AMD (MI350X) nodes. Run through cluster/0_setup.sbatch with RB_SETUP="amd data".
 # MI350X (gfx950) needs ROCm 7 or newer, so the PyTorch and vLLM builds come from AMD's
 # ROCm vLLM container instead of pip. Pick a tag whose release notes list MI350X support,
 # or use the image your cluster provides (set RB_ROCM_SOURCE).

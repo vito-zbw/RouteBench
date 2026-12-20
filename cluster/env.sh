@@ -2,10 +2,16 @@
 # Everything heavy lives under $RB_ROOT (scratch space), never inside the git checkout.
 
 # Big files (environments, model weights, datasets, graphs, results) all live under
-# RB_ROOT. Point it at scratch space, never the quota-limited home folder.
+# RB_ROOT. Point it at your own folder on the GPU cluster's scratch space, e.g.
+#   export RB_ROOT=/scratch/scratch-space/expires-2027-Jan-31/<you>/routebench
+# Pick an expiry date after the report deadline. Scratch is mounted only on the
+# cluster nodes (not the login node), so every script that touches it runs as a
+# SLURM job. Small results are copied back to RB_RESULTS in home by the jobs.
 : "${RB_ROOT:?Set RB_ROOT to a directory on scratch space (not your home folder)}"
 case "$RB_ROOT" in "$HOME"|"$HOME"/*) echo "RB_ROOT is inside \$HOME, which has a disk quota; use scratch" >&2; return 1 2>/dev/null || exit 1 ;; esac
 export RB_ROOT
+export RB_RESULTS="${RB_RESULTS:-$HOME/routebench-results}"   # small; survives scratch expiry
+export RB_LOGS="$RB_ROOT/logs"
 export RB_REPO="${RB_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd -P)}"
 export RB_UPSTREAM="$RB_ROOT/HippoRAG-v1"           # pristine pinned v1 checkout (git)
 export RB_PATCHED="$RB_ROOT/HippoRAG-v1-patched"   # copy with the CPU + device patches applied

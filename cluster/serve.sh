@@ -1,7 +1,8 @@
 # Sourced by job scripts: start vLLM on this node's loopback, wait until it answers,
 # and stop it when the job exits. Requires cluster/env.sh to be sourced first.
 : "${RB_MODEL_REVISION:?Set RB_MODEL_REVISION in cluster/env.sh (printed by setup_data.sh)}"
-log="${RB_SERVE_LOG:-$PWD/vllm-$SLURM_JOB_ID-${SLURM_ARRAY_TASK_ID:-0}.log}"
+mkdir -p "$RB_LOGS"
+log="${RB_SERVE_LOG:-$RB_LOGS/vllm-$SLURM_JOB_ID-${SLURM_ARRAY_TASK_ID:-0}.log}"
 rb_vllm serve "$RB_MODEL" --revision "$RB_MODEL_REVISION" --served-model-name "$RB_MODEL" \
     --host 127.0.0.1 --port "$RB_PORT" --seed 42 --max-model-len "$RB_MAX_LEN" \
     --gpu-memory-utilization "$RB_GPU_MEM" --disable-log-requests > "$log" 2>&1 &

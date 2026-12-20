@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-time setup for NVIDIA (RTX 4090) nodes. Run on a login node with internet access.
+# One-time setup for NVIDIA (RTX 4090) nodes. Run through cluster/0_setup.sbatch (scratch is node-only).
 # Creates two environments so vLLM's own PyTorch pin never fights the pipeline's.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"

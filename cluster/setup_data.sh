@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-time data and model setup (login node, internet). Safe to rerun; skips finished steps.
+# One-time data and model setup. Run through cluster/0_setup.sbatch. Safe to rerun; skips finished steps.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 mkdir -p "$RB_ROOT/prepared"
