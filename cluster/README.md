@@ -17,7 +17,8 @@ time limits against the cluster's documentation, and start with the smoke run.
 
 ```bash
 cd routebench                      # this repository
-$EDITOR cluster/env.sh             # RB_ROOT (scratch path), RB_GPU, dataset, model
+export RB_ROOT=/path/on/scratch/routebench   # required; home has a disk quota
+$EDITOR cluster/env.sh             # RB_GPU, dataset, model
 bash cluster/setup_nvidia.sh       # NVIDIA: vLLM env + pipeline env (CUDA PyTorch)
 bash cluster/setup_amd.sh          # AMD: ROCm vLLM container + pipeline env (optional)
 bash cluster/setup_data.sh         # HippoRAG v1 + patches, prepared datasets, weights

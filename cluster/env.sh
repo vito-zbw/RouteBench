@@ -1,12 +1,23 @@
 # Shared settings for every cluster script. Edit this file once, then `source cluster/env.sh`.
 # Everything heavy lives under $RB_ROOT (scratch space), never inside the git checkout.
 
-export RB_ROOT="${RB_ROOT:-${SCRATCH:-$HOME/scratch}/routebench}"   # large, fast storage
+# Big files (environments, model weights, datasets, graphs, results) all live under
+# RB_ROOT. Point it at scratch space, never the quota-limited home folder.
+: "${RB_ROOT:?Set RB_ROOT to a directory on scratch space (not your home folder)}"
+case "$RB_ROOT" in "$HOME"|"$HOME"/*) echo "RB_ROOT is inside \$HOME, which has a disk quota; use scratch" >&2; return 1 2>/dev/null || exit 1 ;; esac
+export RB_ROOT
 export RB_REPO="${RB_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd -P)}"
 export RB_UPSTREAM="$RB_ROOT/HippoRAG-v1"           # pristine pinned v1 checkout (git)
 export RB_PATCHED="$RB_ROOT/HippoRAG-v1-patched"   # copy with the CPU + device patches applied
 export RB_ENVS="$RB_ROOT/envs"
 export HF_HOME="$RB_ROOT/hf-cache"
+# Keep every tool cache off the home folder too (pip, Apptainer, vLLM, Triton, torch).
+export XDG_CACHE_HOME="$RB_ROOT/cache"
+export PIP_CACHE_DIR="$RB_ROOT/cache/pip"
+export APPTAINER_CACHEDIR="$RB_ROOT/cache/apptainer"
+export VLLM_CACHE_ROOT="$RB_ROOT/cache/vllm"
+export TRITON_CACHE_DIR="$RB_ROOT/cache/triton"
+export TORCH_HOME="$RB_ROOT/cache/torch"
 
 # Which GPU family the job runs on: nvidia (RTX 4090, CUDA) or amd (MI350X, ROCm/HIP).
 # Run every timed stage of one study on ONE family, or the latency numbers are not comparable.
