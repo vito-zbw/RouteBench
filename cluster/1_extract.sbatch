@@ -4,11 +4,12 @@
 #SBATCH --job-name=rb-extract
 #SBATCH --array=0-3
 #SBATCH --gres=gpu:1
+# Ask for a 24 GB RTX 4090: put its type in the line above, e.g. --gres=gpu:<type>:1
+# (find <type> with: sinfo -o "%30N %40G"), or pass --gres on the sbatch command line.
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=08:00:00
 #SBATCH --output=rb-extract-%A_%a.out
-# Add your partition / GPU-type line, e.g. #SBATCH --partition=... or --constraint=...
 export RB_STAGE=extract
 source "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/common.sbatch.sh"
 source "$RB_REPO/cluster/serve.sh"

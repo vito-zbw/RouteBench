@@ -66,6 +66,11 @@ export RB_TAG="${RB_TAG:-qwen2.5-7b-instruct}"       # short tag used in HippoRA
 export RB_PORT="${RB_PORT:-8000}"
 export RB_MAX_LEN="${RB_MAX_LEN:-8192}"
 export RB_GPU_MEM="${RB_GPU_MEM:-0.80}"              # leave room for Contriever on the same GPU
+# The 7B model in 16-bit needs about 15 GB for weights alone, so a job stops early on a
+# smaller GPU. RB_GPU_NAME, if set, must appear in the GPU's name (e.g. "4090"); keep one
+# GPU type for a whole study, or the timing numbers are not comparable.
+export RB_MIN_GPU_GB="${RB_MIN_GPU_GB:-20}"
+export RB_GPU_NAME="${RB_GPU_NAME:-4090}"
 
 # Containers / environments (see setup_nvidia.sh and setup_amd.sh).
 export RB_ROCM_IMAGE="${RB_ROCM_IMAGE:-$RB_ROOT/images/vllm-rocm.sif}"

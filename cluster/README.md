@@ -48,8 +48,20 @@ install uv if `uv` isn't already on your PATH.
 `sbatch` passes your shell's exported variables to the job, so export any `RB_*`
 overrides (such as `RB_STUDY` or `RB_PARENTS`) in the same shell before every `sbatch`.
 
-Add a partition or GPU-type line (`#SBATCH --partition=...`, `--constraint=...` or
-`--gres=gpu:<type>:1`) to `1_extract`, `2_graph` and `3_matrix` to match the cluster.
+### Picking the GPU
+
+The model needs a 24 GB GPU (RTX 4090); a plain `--gres=gpu:1` can land on a smaller
+card, and every job stops early if it gets a GPU without "4090" in its name or with less
+than 20 GB. To see the GPU type names SLURM uses on each node, run on the login node:
+
+```bash
+sinfo -o "%30N %40G %P"
+```
+
+Then put that type in the `#SBATCH --gres` line of `1_extract`, `2_graph` and
+`3_matrix` (for example `--gres=gpu:rtx4090:1`, with the name `sinfo` shows), and add a
+`--partition` line if the GPUs sit in their own partition. Keep one GPU type for a whole
+study, so the timings are comparable. `RB_GPU_NAME=` turns the name check off.
 
 ## Phone notifications
 

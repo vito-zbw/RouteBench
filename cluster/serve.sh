@@ -14,8 +14,10 @@ for _ in $(seq 1 180); do
         echo "vLLM ready on port $RB_PORT"; break
     fi
     if ! kill -0 $RB_SERVER_PID 2>/dev/null; then
-        echo "vLLM exited early; see $log" >&2; exit 3
+        echo "vLLM exited early. Last lines of $log:" >&2
+        tail -n 25 "$log" >&2; exit 3
     fi
     sleep 5
 done
-curl -fsS "http://127.0.0.1:$RB_PORT/v1/models" > /dev/null || { echo "vLLM never became ready" >&2; exit 3; }
+curl -fsS "http://127.0.0.1:$RB_PORT/v1/models" > /dev/null || {
+    echo "vLLM never became ready. Last lines of $log:" >&2; tail -n 25 "$log" >&2; exit 3; }

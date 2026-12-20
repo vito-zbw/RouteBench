@@ -2,6 +2,8 @@
 # Stage 2: repair failed extractions, finalize, then build the HippoRAG v1 graph.
 #SBATCH --job-name=rb-graph
 #SBATCH --gres=gpu:1
+# Ask for a 24 GB RTX 4090: put its type in the line above, e.g. --gres=gpu:<type>:1
+# (find <type> with: sinfo -o "%30N %40G"), or pass --gres on the sbatch command line.
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=96G
 #SBATCH --time=06:00:00
