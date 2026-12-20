@@ -3,9 +3,7 @@
 # Each task runs its own vLLM server on its node's loopback. Resumable: resubmit to continue.
 #SBATCH --job-name=rb-extract
 #SBATCH --array=0-3
-#SBATCH --gres=gpu:1
-# Ask for a 24 GB RTX 4090: put its type in the line above, e.g. --gres=gpu:<type>:1
-# (find <type> with: sinfo -o "%30N %40G"), or pass --gres on the sbatch command line.
+#SBATCH --gres=gpu:rtx_4090:1   # the 7B model needs a 24 GB GPU; type name from sinfo
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
 #SBATCH --time=08:00:00
