@@ -90,6 +90,20 @@ sbatch --dependency=afterok:$g cluster/3_matrix.sbatch
 Check `results/musique-smoke/summary.json`: iterative should no longer
 equal dense on every question, and answers should come from the `Answer:` line.
 
+## Fewer queue waits
+
+Each `sbatch` waits in the queue on its own, so a chain of three jobs waits three times.
+
+- **One job for all GPU stages:** `sbatch cluster/all.sbatch` runs extract, graph and
+  matrix one after another in a single job, so it queues once. Extraction then uses one
+  GPU instead of four shards. After a failure or a fix, resubmit it with the same exports;
+  finished work is skipped. `RB_STAGES="graph matrix"` runs only some stages.
+- **An interactive session for debugging:** `srun --partition=gpunodes --gres=gpu:rtx_4090:1
+  --cpus-per-task=16 --mem=96G --time=4:00:00 --pty bash` waits once, then gives you a shell
+  on a 4090 node. Run the stages there with `bash cluster/1_extract.sbatch` and so on, as
+  often as needed until the time runs out. Start it inside `tmux` on the login node, so a
+  dropped connection doesn't end it.
+
 ## Full run
 
 ```bash
