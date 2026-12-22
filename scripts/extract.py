@@ -6,10 +6,16 @@ process per shard (``--shard I --of N``), each with its own model server, all
 writing per-passage checkpoints into the same ``--output``. Each shard keeps its
 own call ledger, so build cost is the sum of recorded call time and tokens.
 
+Every passage gets up to three attempts, in order, until one parses:
+  primary         NER 256 / OpenIE 512 output tokens, as in the pilot
+  repair-v1       NER 512 / OpenIE 1024
+  repair-compact  the same budgets with an "at most 16 triples" instruction
+Each row records the attempt that produced it, and every call, failed ones
+included, is in the ledger, so retries count toward the build cost.
+
 Passes:
-  default   primary protocol (NER 256 / OpenIE 512 output tokens), as in the pilot
-  --repair  only passages that failed: NER 512 / OpenIE 1024, then a compact
-            "at most 16 triples" instruction; repaired rows are tagged
+  default     all passages of the shard; exits 2 if any passage fails all attempts
+  --repair    the same attempts, only for passages still missing (e.g. after a crash)
   --finalize  check every passage is present, then write the HippoRAG input files
 """
 
@@ -26,7 +32,12 @@ from routebench.data.prepare import REVISION, digest
 from routebench.inference import factory
 from routebench.inference.ollama import InferenceError
 from routebench.ledger import Ledger
+from routebench.retrieval import hippo_extraction
 from routebench.retrieval.hippo_extraction import extract_passage, load_prompts
+
+ATTEMPTS = [("primary", {}),
+            ("repair-v1", {"ner_tokens": 512, "openie_tokens": 1024}),
+            ("repair-compact", {"ner_tokens": 512, "openie_tokens": 1024, "compact": True})]
 
 
 def write_json(path: Path, value: object) -> None:
@@ -83,9 +94,6 @@ def main() -> None:
     parser.add_argument("--repair", action="store_true")
     parser.add_argument("--finalize", action="store_true")
     parser.add_argument("--max-consecutive-failures", type=int, default=3)
-    parser.add_argument("--max-failed-fraction", type=float, default=0.05,
-                        help="first pass: exit 0 when at most this share of the shard's passages "
-                             "failed, since 2_graph retries them with --repair")
     factory.add_arguments(parser)
     args = parser.parse_args()
     if not 0 <= args.shard < args.of:
@@ -101,7 +109,8 @@ def main() -> None:
         "corpus": digest((args.prepared / "corpus.json").read_bytes()), "upstream": REVISION,
         "backend": args.backend, "model": args.model, "digest": model_hash,
         "prompts": digest(json.dumps(prompts, sort_keys=True).encode()),
-        "driver": digest(Path(__file__).read_bytes()),
+        "protocol": digest(json.dumps(ATTEMPTS).encode()
+                           + Path(hippo_extraction.__file__).read_bytes()),
     }
     frozen = args.output / "inputs.json"
     if frozen.exists():
@@ -120,9 +129,6 @@ def main() -> None:
             parser.error("Another worker owns this shard")
         ledger = Ledger(args.output / f"calls-{label}.sqlite")
         client = factory.make_client(args, ledger, model_hash)
-        attempts = ([("repair-v1", {"ner_tokens": 512, "openie_tokens": 1024}),
-                     ("repair-compact", {"ner_tokens": 512, "openie_tokens": 1024, "compact": True})]
-                    if args.repair else [("primary", {})])
         done = failed = consecutive = 0
         stopped = False
         try:
@@ -134,7 +140,7 @@ def main() -> None:
                     continue
                 passage = f'{row["title"]}\n{row["text"]}'
                 result = None
-                for protocol, settings in attempts:
+                for protocol, settings in ATTEMPTS:
                     start = time.perf_counter()
                     try:
                         extraction = extract_passage(passage, prompts, client, cache=True, **settings)
@@ -164,10 +170,9 @@ def main() -> None:
           flush=True)
     if stopped:
         raise SystemExit(3)
-    if failed and not args.repair and failed <= args.max_failed_fraction * len(mine):
-        print(f"{failed} of {len(mine)} passages failed; 2_graph retries them with --repair",
+    if failed:
+        print(f"{failed} passages failed all {len(ATTEMPTS)} attempts; see failures-{label}.jsonl",
               flush=True)
-    elif failed:
         raise SystemExit(2)
 
 

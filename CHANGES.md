@@ -36,8 +36,9 @@ record of the pilot. The new general drivers replace them for the full study.
      MuSiQue's human decompositions.
    - HotpotQA: multi-hop only (no decompositions); 56 exact duplicate rows in the
      release are dropped, leaving 944 parents.
-4. **General drivers**: `scripts/extract.py` (sharded, resumable, repair pass,
-   finalize), `scripts/build_graph.sh`, `scripts/run_matrix.py`,
+4. **General drivers**: `scripts/extract.py` (sharded, resumable; each passage
+   gets up to three attempts with larger output budgets, every call is in the cost
+   ledger, and the graph is built only when every passage is extracted), `scripts/build_graph.sh`, `scripts/run_matrix.py`,
    `scripts/sweep_dense.py`, `scripts/train_router.py`. No hardcoded corpus,
    question counts or model.
 
