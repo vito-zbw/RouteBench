@@ -14,8 +14,11 @@ case "$name" in
     *) echo "usage: local/start.sh quick|smoke|full" >&2; exit 2 ;;
 esac
 log="$repo/local-$name.log"; state="$repo/local-$name.state"
-if [ -f "$state" ] && kill -0 "$(cut -d' ' -f2 "$state")" 2>/dev/null; then
-    echo "a $name run is already going (pid $(cut -d' ' -f2 "$state"))"; exit 1
+if [ -f "$state" ]; then
+    read -r what pid _ < "$state"
+    if [ "$what" = running ] && [ "$pid" -gt 0 ] 2>/dev/null && kill -0 "$pid" 2>/dev/null; then
+        echo "a $name run is already going (pid $pid)"; exit 1
+    fi
 fi
 echo "== $(date) local/start.sh $name" >> "$log"
 nohup bash -c '"$1/local/run.sh" >> "$2" 2>&1; echo "finished $? $(date +%s)" > "$3"' \
