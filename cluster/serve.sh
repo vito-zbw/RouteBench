@@ -5,7 +5,8 @@ mkdir -p "$RB_LOGS"
 log="${RB_SERVE_LOG:-$RB_LOGS/vllm-${SLURM_JOB_ID:-local}-${SLURM_ARRAY_TASK_ID:-0}.log}"
 rb_vllm serve "$RB_MODEL" --revision "$RB_MODEL_REVISION" --served-model-name "$RB_MODEL" \
     --host 127.0.0.1 --port "$RB_PORT" --seed 42 --max-model-len "$RB_MAX_LEN" \
-    --gpu-memory-utilization "$RB_GPU_MEM" --disable-log-requests > "$log" 2>&1 &
+    --gpu-memory-utilization "$RB_GPU_MEM" ${RB_QUANT:+--quantization "$RB_QUANT"} \
+    --disable-log-requests > "$log" 2>&1 &
 RB_SERVER_PID=$!
 # Stop the server when the job ends (run by notify.sh's exit handler).
 RB_ON_EXIT_HOOK='kill $RB_SERVER_PID 2>/dev/null; wait $RB_SERVER_PID 2>/dev/null'

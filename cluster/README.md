@@ -40,7 +40,8 @@ Pick a scratch folder whose expiry date is after the report deadline. Inside a j
 the scripts stop if `workspace` resolves into your home folder, to protect the quota.
 
 The setup job prints `Set RB_MODEL_REVISION=...` at the end of `rb-setup-<id>.out`.
-Copy that line into `cluster/env.sh`. The job needs internet on the CPU node. The
+The default model's commit is already pinned in `cluster/env.sh`; for another model, copy
+that line there. The job needs internet on the CPU node. The
 pipeline needs Python 3.11, so setup uses uv, which downloads its own Python 3.11
 into `workspace/python`; the cluster's own `python3` (any version) is only used to
 install uv if `uv` isn't already on your PATH.
@@ -119,24 +120,34 @@ Send back the folder `results/<study>/`. It holds `summary.json`,
 `scores.json`, `sweep.json`, the router results, `graph_build.json`,
 `extraction_costs.json` and the data manifest, with no question text beyond IDs.
 
-## Running locally
+## Running locally (Linux or WSL2, one NVIDIA GPU)
 
-The same scripts run without SLURM on a Linux machine (or WSL2) with an NVIDIA GPU.
-Leave `workspace/` as a normal folder, or link it to a disk with room (several tens
-of GB; the 7B model alone is about 15 GB), then run the stages with `bash` instead of `sbatch`:
+`local/run.sh` runs the same stages one after another without SLURM, and stops at the
+first one that fails. Every stage resumes, so rerunning it picks up where it stopped.
 
 ```bash
-bash cluster/setup_nvidia.sh && bash cluster/setup_data.sh
-bash cluster/1_extract.sbatch      # one shard; each stage starts and stops its own vLLM
-bash cluster/2_graph.sbatch
-bash cluster/3_matrix.sbatch
+ln -s /path/to/big/disk/routebench workspace     # about 50 GB; an ext4 disk, see below
+RB_PARENTS=25 RB_LIMIT=30 local/run.sh           # smoke run: setup, extract, graph, matrix
+local/run.sh                                     # full MuSiQue run
+local/run.sh extract                             # or one stage: setup|extract|graph|matrix
 ```
 
-Local timings are a separate study from cluster timings; don't mix them in one matrix.
-A 16 GB GPU such as an RTX 4080 Super can't hold the 7B model in 16-bit precision
-with room left for vLLM's cache, so locally use a 4-bit build (for example
-`RB_MODEL=Qwen/Qwen2.5-7B-Instruct-AWQ` with a new `RB_TAG` and `RB_STUDY`), and
-treat it as its own study.
+Results land in `results/<study>/` as on the cluster; the study is named
+`musique-local-fp8` (smoke: `musique-p25-local-fp8`) unless `RB_STUDY` is set.
+
+On a 16 GB GPU such as an RTX 4080 Super, the 7B model doesn't fit in 16-bit, so
+`local/run.sh` has vLLM store its weights in FP8 (`RB_QUANT=fp8`, about 8 GB). That is
+the same checkpoint at lower precision, so it is a separate study: the FP8 setting is
+part of the model fingerprint and file tag, and the drivers refuse to mix it with
+16-bit runs. On a 24 GB card, `RB_QUANT= local/run.sh` runs in 16-bit.
+
+WSL2 notes:
+- Install only the Windows NVIDIA driver; `nvidia-smi` should work inside WSL.
+- WSL gets half the PC's memory by default. Give it more in `%UserProfile%\.wslconfig`
+  (for example `memory=24GB` and `swap=16GB` under `[wsl2]`), then `wsl --shutdown`.
+- Put `workspace` on an ext4 disk (the WSL disk itself, or a VHDX attached with
+  `wsl --mount`). A Windows drive under `/mnt/c` or `/mnt/d` is much slower and its
+  file locking is unreliable.
 
 ## Other datasets
 

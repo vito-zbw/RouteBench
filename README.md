@@ -1,6 +1,6 @@
 # Cost-aware routing for multi-hop retrieval
 
-**Full study on the SLURM cluster:** see [CHANGES.md](CHANGES.md) for what changed after the pilot and [cluster/README.md](cluster/README.md) for how to run it. The text below describes the original bounded pilot on a Mac.
+**Full study, on the SLURM cluster or one local GPU:** see [CHANGES.md](CHANGES.md) for what changed after the pilot and [cluster/README.md](cluster/README.md) for how to run it (`local/run.sh` for a single PC or WSL2). The text below describes the original bounded pilot on a Mac.
 Implementation plan for Codex • CSC2508 • MacBook Pro M5 Pro, 24 GB • 48 hours
 
 This directory contains specifications and an initial local inference scaffold. `uv run routebench doctor` and `uv run routebench pilot --artifact-root /absolute/private/path` are implemented. The pilot uses invented text to measure Ollama inference only; it is not a HippoRAG extraction benchmark. Other study commands in RUNBOOK.md remain planned interfaces. Check STATUS.md for measured progress and blockers.

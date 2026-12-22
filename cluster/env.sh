@@ -61,8 +61,17 @@ export RB_NAME=study                                 # corpus name inside HippoR
 
 # Model served by vLLM for every LLM role (extraction, query NER, bridge, answers).
 export RB_MODEL="${RB_MODEL:-Qwen/Qwen2.5-7B-Instruct}"
-export RB_MODEL_REVISION="${RB_MODEL_REVISION:-}"    # set to the commit printed by setup_data.sh
-export RB_TAG="${RB_TAG:-qwen2.5-7b-instruct}"       # short tag used in HippoRAG file names
+# Pinned Hugging Face commit of the default model (the one the first cluster setup downloaded).
+# For another RB_MODEL, set its commit here (setup_data.sh prints it).
+if [ -z "${RB_MODEL_REVISION:-}" ] && [ "$RB_MODEL" = Qwen/Qwen2.5-7B-Instruct ]; then
+    RB_MODEL_REVISION=a09a35458c702b33eeacc393d103063234e8bc28
+fi
+export RB_MODEL_REVISION="${RB_MODEL_REVISION:-}"
+# Optional weight quantization done by vLLM when it loads the model, e.g. fp8 so the
+# 7B model fits a 16 GB GPU (RTX 4080 Super). Same checkpoint, but a different study:
+# it is part of the model fingerprint and the file tag, so runs never mix.
+export RB_QUANT="${RB_QUANT:-}"
+export RB_TAG="${RB_TAG:-qwen2.5-7b-instruct${RB_QUANT:+-$RB_QUANT}}"   # tag in HippoRAG file names
 export RB_PORT="${RB_PORT:-8000}"
 export RB_MAX_LEN="${RB_MAX_LEN:-8192}"
 export RB_GPU_MEM="${RB_GPU_MEM:-0.80}"              # leave room for Contriever on the same GPU
@@ -93,5 +102,6 @@ rb_vllm() {  # vLLM CLI for the current GPU family
 }
 
 rb_backend_args() {
-    echo --backend vllm --model "$RB_MODEL" --model-revision "$RB_MODEL_REVISION" --port "$RB_PORT"
+    echo --backend vllm --model "$RB_MODEL" --model-revision "$RB_MODEL_REVISION${RB_QUANT:++$RB_QUANT}" \
+        --port "$RB_PORT"
 }
