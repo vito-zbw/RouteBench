@@ -1,7 +1,14 @@
 {
   "permissions": {
-    "allow": ["Bash(git pull)", "Bash(git pull *)"],
-    "deny": ["Read(~/.ssh/**)", "Edit(~/.bashrc)", "Edit(~/.profile)"]
+    "allow": [
+      "Bash(git pull)",
+      "Bash(git pull *)"
+    ],
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Edit(~/.bashrc)",
+      "Edit(~/.profile)"
+    ]
   },
   "sandbox": {
     "enabled": true,
@@ -9,10 +16,19 @@
     "allowUnsandboxedCommands": false,
     "failIfUnavailable": true,
     "filesystem": {
-      "allowWrite": ["/path/to/disk/routebench"]
+      "allowWrite": [
+        "/path/to/disk/routebench"
+      ]
     },
     "network": {
-      "allowedDomains": ["github.com", "ntfy.sh"]
-    }
+      "allowedDomains": [
+        "github.com",
+        "ntfy.sh"
+      ]
+    },
+    "excludedCommands": [
+      "git pull",
+      "git pull *"
+    ]
   }
 }
