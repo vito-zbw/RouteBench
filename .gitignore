@@ -19,3 +19,4 @@ vendor/
 /results/
 *.out
 /.claude/settings.local.json
+/local-*.state

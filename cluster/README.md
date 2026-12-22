@@ -170,10 +170,16 @@ this folder (for example through Remote Control). Copy it to `.claude/settings.l
 which git ignores, and replace `/path/to/disk/routebench` with the real folder that
 `workspace` links to. With it, Claude's shell commands can write only inside the repo and
 that folder, can't retry outside the sandbox, and reach only GitHub and ntfy.sh without
-asking. Every command still asks for your approval except `git pull`, which runs
-outside the sandbox so git can use your GitHub login (inside it, the credential
-helper is blocked). On Linux or WSL2
+asking. Every command still asks for your approval except `git pull`. On Linux or WSL2
 the sandbox needs `sudo apt-get install bubblewrap socat`.
+
+Two commands run outside the sandbox, as `excludedCommands`:
+- `git pull`, so git can use your GitHub login (the sandbox blocks the credential helper).
+  Run it on its own: chained after or before another command, it stays sandboxed.
+- `local/start.sh smoke` or `local/start.sh full`, because the sandbox hides the GPU
+  (`nvidia-smi` fails with "Failed to initialize NVML"). It starts the run detached, so it
+  outlives the session's 2-hour limit on background commands, and logs to
+  `local-<smoke|full>.log`. `local/status.sh smoke` reports on it from inside the sandbox.
 
 Run `local/run.sh setup` yourself first, outside Claude Code, since setup downloads from
 many sites. The later stages run offline apart from the phone notifications.

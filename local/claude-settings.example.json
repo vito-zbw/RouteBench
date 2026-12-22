@@ -28,7 +28,8 @@
     },
     "excludedCommands": [
       "git pull",
-      "git pull *"
+      "git pull *",
+      "local/start.sh *"
     ]
   }
 }
