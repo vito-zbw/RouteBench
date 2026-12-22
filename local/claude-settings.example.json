@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": ["Bash(git pull)", "Bash(git pull *)"],
+    "deny": ["Read(~/.ssh/**)", "Edit(~/.bashrc)", "Edit(~/.profile)"]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false,
+    "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
+    "filesystem": {
+      "allowWrite": ["/path/to/disk/routebench"]
+    },
+    "network": {
+      "allowedDomains": ["github.com", "ntfy.sh"]
+    }
+  }
+}

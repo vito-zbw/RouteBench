@@ -163,6 +163,19 @@ WSL2 notes:
   `wsl --mount`). A Windows drive under `/mnt/c` or `/mnt/d` is much slower and its
   file locking is unreliable.
 
+### Letting Claude Code run it in a sandbox
+
+`local/claude-settings.example.json` is a starting point for a Claude Code session in
+this folder (for example through Remote Control). Copy it to `.claude/settings.local.json`,
+which git ignores, and replace `/path/to/disk/routebench` with the real folder that
+`workspace` links to. With it, Claude's shell commands can write only inside the repo and
+that folder, can't retry outside the sandbox, and reach only GitHub and ntfy.sh without
+asking. Every command still asks for your approval except `git pull`. On Linux or WSL2
+the sandbox needs `sudo apt-get install bubblewrap socat`.
+
+Run `local/run.sh setup` yourself first, outside Claude Code, since setup downloads from
+many sites. The later stages run offline apart from the phone notifications.
+
 ## Other datasets
 
 Set `RB_DATASET=2wikimultihopqa` or `RB_DATASET=hotpotqa` and a new `RB_STUDY`,

@@ -11,7 +11,7 @@ RB_SERVER_PID=$!
 # Stop the server when the job ends (run by notify.sh's exit handler).
 RB_ON_EXIT_HOOK='kill $RB_SERVER_PID 2>/dev/null; wait $RB_SERVER_PID 2>/dev/null'
 for _ in $(seq 1 180); do
-    if curl -fsS "http://127.0.0.1:$RB_PORT/v1/models" > /dev/null 2>&1; then
+    if curl --noproxy "*" -fsS "http://127.0.0.1:$RB_PORT/v1/models" > /dev/null 2>&1; then
         echo "vLLM ready on port $RB_PORT"; break
     fi
     if ! kill -0 $RB_SERVER_PID 2>/dev/null; then
@@ -20,5 +20,5 @@ for _ in $(seq 1 180); do
     fi
     sleep 5
 done
-curl -fsS "http://127.0.0.1:$RB_PORT/v1/models" > /dev/null || {
+curl --noproxy "*" -fsS "http://127.0.0.1:$RB_PORT/v1/models" > /dev/null || {
     echo "vLLM never became ready. Last lines of $log:" >&2; tail -n 25 "$log" >&2; exit 3; }

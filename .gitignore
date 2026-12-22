@@ -18,3 +18,4 @@ vendor/
 /workspace
 /results/
 *.out
+/.claude/settings.local.json

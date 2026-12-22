@@ -11,12 +11,16 @@ import time
 from collections.abc import Callable
 from typing import Any
 from urllib.error import URLError
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
 from routebench.inference.ollama import InferenceError, Result, Transport
 from routebench.ledger import Attempt, Ledger
 
 LOOPBACK = ("http://127.0.0.1:", "http://localhost:")
+
+
+# Never route loopback calls through an HTTP proxy (a cluster's, or a sandbox's).
+_DIRECT = build_opener(ProxyHandler({}))
 
 
 def loopback_transport(url: str, payload: dict[str, Any], timeout: float) -> dict[str, Any]:
@@ -25,7 +29,7 @@ def loopback_transport(url: str, payload: dict[str, Any], timeout: float) -> dic
     request = Request(url, data=json.dumps(payload).encode(),
                       headers={"Content-Type": "application/json"})
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with _DIRECT.open(request, timeout=timeout) as response:
             result = json.load(response)
     except (URLError, TimeoutError, OSError) as exc:
         raise InferenceError(f"Local server unavailable: {exc}") from exc
@@ -37,7 +41,7 @@ def loopback_transport(url: str, payload: dict[str, Any], timeout: float) -> dic
 def served_model(model: str, port: int = 8000) -> str:
     """Confirm the server serves ``model``; return its served root path or ID."""
     try:
-        with urlopen(f"http://127.0.0.1:{port}/v1/models", timeout=5) as response:
+        with _DIRECT.open(f"http://127.0.0.1:{port}/v1/models", timeout=5) as response:
             listing = json.load(response)
     except (URLError, TimeoutError, OSError) as exc:
         raise InferenceError(f"Local server unavailable: {exc}") from exc
