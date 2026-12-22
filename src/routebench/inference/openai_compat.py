@@ -71,13 +71,17 @@ class OpenAICompatClient:
         messages: list[dict[str, str]] | None = None,
         validate: Callable[[dict[str, Any]], None] | None = None,
         cache: bool = False, max_attempts: int = 2, num_predict: int = 128,
-        allow_truncation: bool = False,
+        allow_truncation: bool = False, extra: dict[str, Any] | None = None,
     ) -> Result:
+        """``allow_truncation`` with a schema returns the cut-off JSON text unparsed
+        (``truncated=True``) for the caller to salvage. ``extra`` adds sampling fields
+        such as ``repetition_penalty`` to the request (and so to the cache key)."""
         if max_attempts < 1:
             raise ValueError("max_attempts must be positive")
         payload: dict[str, Any] = {
             "model": self.model, "messages": messages or [{"role": "user", "content": prompt}],
             "temperature": 0, "seed": 42, "max_tokens": num_predict, "stream": False,
+            **(extra or {}),
         }
         if schema is not None:
             if self.structured == "response_format":
@@ -107,10 +111,10 @@ class OpenAICompatClient:
                 if not isinstance(content, str) or not content.strip():
                     raise InferenceError("Empty response")
                 if choices[0].get("finish_reason") == "length":
-                    if schema is not None or not allow_truncation:
+                    if not allow_truncation:
                         raise InferenceError("Generation truncated")
                     truncated = True
-                if schema is not None:
+                if schema is not None and not truncated:
                     parsed = json.loads(content)
                     if not isinstance(parsed, dict):
                         raise InferenceError("Structured response must be an object")

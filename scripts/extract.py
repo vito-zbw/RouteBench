@@ -6,10 +6,14 @@ process per shard (``--shard I --of N``), each with its own model server, all
 writing per-passage checkpoints into the same ``--output``. Each shard keeps its
 own call ledger, so build cost is the sum of recorded call time and tokens.
 
-Every passage gets up to three attempts, in order, until one parses:
+Every passage gets up to four attempts, in order, until one parses:
   primary         NER 256 / OpenIE 512 output tokens, as in the pilot
   repair-v1       NER 512 / OpenIE 1024
   repair-compact  the same budgets with an "at most 16 triples" instruction
+  repair-lenient  as compact, with repetition penalty 1.1 against loops; output cut
+                  off at the limit keeps its complete entities and triples, and
+                  malformed triples are dropped (HippoRAG v1 keeps only well-formed
+                  ones). The row's "salvaged" field records what was cut or dropped.
 Each row records the attempt that produced it, and every call, failed ones
 included, is in the ledger, so retries count toward the build cost.
 
@@ -37,7 +41,9 @@ from routebench.retrieval.hippo_extraction import extract_passage, load_prompts
 
 ATTEMPTS = [("primary", {}),
             ("repair-v1", {"ner_tokens": 512, "openie_tokens": 1024}),
-            ("repair-compact", {"ner_tokens": 512, "openie_tokens": 1024, "compact": True})]
+            ("repair-compact", {"ner_tokens": 512, "openie_tokens": 1024, "compact": True}),
+            ("repair-lenient", {"ner_tokens": 512, "openie_tokens": 1024, "compact": True,
+                                "repetition_penalty": 1.1, "lenient": True})]
 
 
 def write_json(path: Path, value: object) -> None:
