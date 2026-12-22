@@ -101,6 +101,18 @@ rb_vllm() {  # vLLM CLI for the current GPU family
     fi
 }
 
+# HippoRAG v1 loads Contriever by name ("facebook/contriever"), which in offline mode
+# reads the cache's refs/main. Setup downloads a pinned commit, which writes no
+# refs/main, so point main at that same commit. Nothing else changes.
+export RB_CONTRIEVER_REVISION=2bd46a25019aeea091fd42d1f0fd4801675cf699
+rb_pin_hf_refs() {
+    local repo="$HF_HOME/hub/models--facebook--contriever"
+    if [ -d "$repo/snapshots/$RB_CONTRIEVER_REVISION" ] \
+        && [ "$(cat "$repo/refs/main" 2>/dev/null)" != "$RB_CONTRIEVER_REVISION" ]; then
+        mkdir -p "$repo/refs" && printf '%s' "$RB_CONTRIEVER_REVISION" > "$repo/refs/main"
+    fi
+}
+
 rb_backend_args() {
     echo --backend vllm --model "$RB_MODEL" --model-revision "$RB_MODEL_REVISION${RB_QUANT:++$RB_QUANT}" \
         --port "$RB_PORT"

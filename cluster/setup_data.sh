@@ -27,8 +27,9 @@ done
 # 3. Weights: pinned Contriever and the served LLM. Record the LLM commit in env.sh.
 "$PYBIN" - <<PY
 from huggingface_hub import HfApi, snapshot_download
-snapshot_download("facebook/contriever", revision="2bd46a25019aeea091fd42d1f0fd4801675cf699")
+snapshot_download("facebook/contriever", revision="$RB_CONTRIEVER_REVISION")
 info = HfApi().model_info("$RB_MODEL", revision="${RB_MODEL_REVISION:-main}")
 snapshot_download("$RB_MODEL", revision=info.sha)
 print("Set RB_MODEL_REVISION=" + info.sha + " in cluster/env.sh")
 PY
+rb_pin_hf_refs
