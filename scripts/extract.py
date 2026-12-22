@@ -83,6 +83,9 @@ def main() -> None:
     parser.add_argument("--repair", action="store_true")
     parser.add_argument("--finalize", action="store_true")
     parser.add_argument("--max-consecutive-failures", type=int, default=3)
+    parser.add_argument("--max-failed-fraction", type=float, default=0.05,
+                        help="first pass: exit 0 when at most this share of the shard's passages "
+                             "failed, since 2_graph retries them with --repair")
     factory.add_arguments(parser)
     args = parser.parse_args()
     if not 0 <= args.shard < args.of:
@@ -121,6 +124,7 @@ def main() -> None:
                      ("repair-compact", {"ner_tokens": 512, "openie_tokens": 1024, "compact": True})]
                     if args.repair else [("primary", {})])
         done = failed = consecutive = 0
+        stopped = False
         try:
             for row in mine:
                 pid = row["pid"]
@@ -145,6 +149,7 @@ def main() -> None:
                     consecutive += 1
                     if consecutive >= args.max_consecutive_failures and not args.repair:
                         print("Stopping after repeated failures; check the model server", flush=True)
+                        stopped = True
                         break
                     continue
                 write_json(target, result)
@@ -157,7 +162,12 @@ def main() -> None:
             ledger.close()
     print(json.dumps({"shard": label, "done": done, "assigned": len(mine), "failed": failed}),
           flush=True)
-    if failed:
+    if stopped:
+        raise SystemExit(3)
+    if failed and not args.repair and failed <= args.max_failed_fraction * len(mine):
+        print(f"{failed} of {len(mine)} passages failed; 2_graph retries them with --repair",
+              flush=True)
+    elif failed:
         raise SystemExit(2)
 
 
