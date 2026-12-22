@@ -81,6 +81,20 @@ def finalize(corpus: list[dict], output: Path, name: str, tag: str) -> None:
     print(json.dumps({"finalized": len(docs), "protocols": protocols}), flush=True)
 
 
+def show_failures(log: Path, pids: list[str], limit: int = 10) -> None:
+    """Print each failed passage's error per attempt, so the job output explains it."""
+    wanted = set(pids[:limit])
+    latest: dict[tuple[str, str], str] = {}
+    if log.exists():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            record = json.loads(line)
+            if record["pid"] in wanted:
+                latest[(record["pid"], record["protocol"])] = record["error"][:300]
+    for pid in pids[:limit]:
+        for protocol, _ in ATTEMPTS:
+            print(f"  {pid} {protocol}: {latest.get((pid, protocol), 'no record')}", flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -131,6 +145,7 @@ def main() -> None:
         client = factory.make_client(args, ledger, model_hash)
         done = failed = consecutive = 0
         stopped = False
+        failed_pids: list[str] = []
         try:
             for row in mine:
                 pid = row["pid"]
@@ -152,6 +167,7 @@ def main() -> None:
                                                   "seconds": time.perf_counter() - start}) + "\n")
                 if result is None:
                     failed += 1
+                    failed_pids.append(pid)
                     consecutive += 1
                     if consecutive >= args.max_consecutive_failures and not args.repair:
                         print("Stopping after repeated failures; check the model server", flush=True)
@@ -173,6 +189,7 @@ def main() -> None:
     if failed:
         print(f"{failed} passages failed all {len(ATTEMPTS)} attempts; see failures-{label}.jsonl",
               flush=True)
+        show_failures(args.output / f"failures-{label}.jsonl", failed_pids)
         raise SystemExit(2)
 
 
