@@ -176,7 +176,8 @@ the sandbox needs `sudo apt-get install bubblewrap socat`.
 Two commands run outside the sandbox, as `excludedCommands`:
 - `git pull`, so git can use your GitHub login (the sandbox blocks the credential helper).
   Run it on its own: chained after or before another command, it stays sandboxed.
-- `local/start.sh smoke` or `local/start.sh full`, because the sandbox hides the GPU
+- `local/start.sh quick|smoke|full` (30 questions without sweep and router, all 89
+  smoke questions with them, or the full run), because the sandbox hides the GPU
   (`nvidia-smi` fails with "Failed to initialize NVML"). It starts the run detached, so it
   outlives the session's 2-hour limit on background commands, and logs to
   `local-<smoke|full>.log`. `local/status.sh smoke` reports on it from inside the sandbox.

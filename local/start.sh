@@ -1,15 +1,17 @@
 #!/bin/bash
 # Start a local run in the background, detached, so it outlives the shell that
 # started it. Output goes to local-<name>.log in the repo; local/status.sh reports.
-#   local/start.sh smoke    25-question smoke run (RB_PARENTS=25 RB_LIMIT=30)
+#   local/start.sh quick    first 30 questions of the 25-parent cohort; skips sweep and router
+#   local/start.sh smoke    all 89 questions of the 25-parent cohort, with sweep and router
 #   local/start.sh full     full run
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd -P)"
-name="${1:?usage: local/start.sh smoke|full}"
+name="${1:?usage: local/start.sh quick|smoke|full}"
 case "$name" in
-    smoke) export RB_PARENTS=25 RB_LIMIT=30 ;;
+    quick) export RB_PARENTS=25 RB_LIMIT=30 ;;
+    smoke) export RB_PARENTS=25; unset RB_LIMIT ;;
     full)  unset RB_PARENTS RB_LIMIT ;;
-    *) echo "usage: local/start.sh smoke|full" >&2; exit 2 ;;
+    *) echo "usage: local/start.sh quick|smoke|full" >&2; exit 2 ;;
 esac
 log="$repo/local-$name.log"; state="$repo/local-$name.state"
 if [ -f "$state" ] && kill -0 "$(cut -d' ' -f2 "$state")" 2>/dev/null; then

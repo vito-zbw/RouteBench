@@ -1,8 +1,8 @@
 #!/bin/bash
 # Report on a run started with local/start.sh: running or finished (with exit code),
-# then the last lines of its log.   local/status.sh smoke|full [lines]
+# then the last lines of its log.   local/status.sh quick|smoke|full [lines]
 repo="$(cd "$(dirname "$0")/.." && pwd -P)"
-name="${1:?usage: local/status.sh smoke|full [lines]}"
+name="${1:?usage: local/status.sh quick|smoke|full [lines]}"
 state="$repo/local-$name.state"; log="$repo/local-$name.log"
 if [ ! -f "$state" ]; then echo "no $name run started"; exit 0; fi
 read -r what value since < "$state"
