@@ -120,15 +120,16 @@ with the same `RB_STUDY` after a timeout. Do not change settings between resubmi
 fingerprints and will ask for a new output directory or run ID instead.
 
 Full outputs stay on scratch under `workspace/runs/$RB_STUDY/`, and the small files
-are copied to `results/$RB_STUDY/` at the end of the matrix job:
+are copied to `results/$RB_RUN_ID/` at the end of the matrix job. The run ID is the
+study name, plus `-first<N>` when `RB_LIMIT` limits the questions:
 
 | Path | Contents |
 |---|---|
 | `extraction/calls-*.sqlite` | every extraction call: time, tokens, status |
 | `extraction/graph_build.json` | graph build seconds |
-| `matrix/scores.json`, `summary.json` | per question and plan: recall, EM, F1, time, calls, tokens |
-| `matrix/sweep/sweep.json` | efSearch sweep |
-| `matrix/router/policy.json`, `results.json` | frozen router policies and held-out results |
+| `matrix/<run>/scores.json`, `summary.json` | per question and plan: recall, EM, F1, time, calls, tokens |
+| `matrix/<run>/sweep/sweep.json` | efSearch sweep |
+| `matrix/<run>/router/policy.json`, `results.json` | frozen router policies and held-out results |
 
 Send back the folder `results/<study>/`. It holds `summary.json`,
 `scores.json`, `sweep.json`, the router results, `graph_build.json`,
@@ -146,8 +147,9 @@ local/run.sh                                     # full MuSiQue run
 local/run.sh extract                             # or one stage: setup|extract|graph|matrix
 ```
 
-Results land in `results/<study>/` as on the cluster; the study is named
-`musique-local-fp8` (smoke: `musique-p25-local-fp8`) unless `RB_STUDY` is set.
+Results land in `results/<run>/` as on the cluster. The study is named
+`musique-local-fp8` (smoke: `musique-p25-local-fp8`) unless `RB_STUDY` is set, and
+the run ID adds `-first<N>` when `RB_LIMIT` is set (quick: `musique-p25-local-fp8-first30`).
 
 On a 16 GB GPU such as an RTX 4080 Super, the 7B model doesn't fit in 16-bit, so
 `local/run.sh` has vLLM store its weights in FP8 (`RB_QUANT=fp8`, about 8 GB). That is

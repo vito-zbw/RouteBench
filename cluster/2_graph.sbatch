@@ -15,7 +15,7 @@ rb_python "$RB_REPO/scripts/extract.py" --prepared "$RB_PREPARED" --upstream "$R
     --output "$RB_EXTRACT" --name "$RB_NAME" --tag "$RB_TAG" --repair $(rb_backend_args) || true
 rb_python "$RB_REPO/scripts/extract.py" --prepared "$RB_PREPARED" --upstream "$RB_UPSTREAM" \
     --output "$RB_EXTRACT" --name "$RB_NAME" --tag "$RB_TAG" --finalize
-kill $RB_SERVER_PID 2>/dev/null || true   # the graph build needs no LLM
+rb_stop_server   # the graph build needs no LLM
 if [ "$RB_GPU" = amd ]; then
     PYTHON_CMD="apptainer exec --rocm --bind $RB_ROOT,$RB_REPO $RB_ROCM_IMAGE $RB_ENVS/pipeline-amd/bin/python"
 else

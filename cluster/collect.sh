@@ -1,10 +1,10 @@
 #!/bin/bash
-# Copy the small result files for one study from scratch to RB_RESULTS in home,
+# Copy the small result files for one matrix run from scratch to RB_RESULTS in home,
 # so they survive the scratch folder's expiry. Run inside a job (scratch is not
 # mounted on the login node); 3_matrix.sbatch calls it at the end.
 set -euo pipefail
 source "${RB_REPO:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/env.sh"
-out="$RB_RESULTS/$RB_STUDY"
+out="$RB_RESULTS/$RB_RUN_ID"
 mkdir -p "$out"
 copy() { [ -e "$1" ] && cp -r "$1" "$out/$2" && echo "copied $2"; return 0; }
 copy "$RB_MATRIX/summary.json" summary.json

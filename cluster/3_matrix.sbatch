@@ -11,15 +11,14 @@
 export RB_STAGE=matrix
 source "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/common.sbatch.sh"
 source "$RB_REPO/cluster/serve.sh"
-RUN_ID="${RB_RUN_ID:-$RB_STUDY}"
 rb_python "$RB_REPO/scripts/run_matrix.py" --upstream "$RB_UPSTREAM" --prepared "$RB_PREPARED" \
     --patched-source "$RB_PATCHED" --graph "$RB_EXTRACT" --output "$RB_MATRIX" \
-    --run-id "$RUN_ID" --name "$RB_NAME" --tag "$RB_TAG" ${RB_LIMIT:+--limit $RB_LIMIT} \
+    --run-id "$RB_RUN_ID" --name "$RB_NAME" --tag "$RB_TAG" ${RB_LIMIT:+--limit $RB_LIMIT} \
     --iterative-query-mode "${RB_ITERATIVE_MODE:-followup}" $(rb_backend_args)
 [ -n "${RB_LIMIT:-}" ] && { echo "Smoke run (RB_LIMIT set): skipping sweep and router"; bash "$RB_REPO/cluster/collect.sh"; exit 0; }
-kill $RB_SERVER_PID 2>/dev/null || true
+rb_stop_server   # the sweep and router need no LLM
 rb_python "$RB_REPO/scripts/sweep_dense.py" --prepared "$RB_PREPARED" --matrix "$RB_MATRIX" \
-    --run-id "$RUN_ID" --output "$RB_MATRIX/sweep"
+    --run-id "$RB_RUN_ID" --output "$RB_MATRIX/sweep"
 rb_python "$RB_REPO/scripts/train_router.py" --prepared "$RB_PREPARED" \
     --scores "$RB_MATRIX/scores.json" --output "$RB_MATRIX/router"
 bash "$RB_REPO/cluster/collect.sh"

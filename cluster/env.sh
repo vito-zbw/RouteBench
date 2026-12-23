@@ -56,7 +56,10 @@ export RB_STUDY="${RB_STUDY:-${RB_DATASET}-full-01}"
 export RB_PARENTS="${RB_PARENTS:-}"                 # empty = all parents; e.g. 25 for a smoke run
 export RB_PREPARED="$RB_ROOT/prepared/$RB_DATASET${RB_PARENTS:+-p$RB_PARENTS}"
 export RB_EXTRACT="$RB_ROOT/runs/$RB_STUDY/extraction"
-export RB_MATRIX="$RB_ROOT/runs/$RB_STUDY/matrix"
+# One matrix run: its questions and answers. A limited run (RB_LIMIT) is a run of its
+# own, so a smoke run with fewer questions never blocks the full question list later.
+export RB_RUN_ID="${RB_RUN_ID:-$RB_STUDY${RB_LIMIT:+-first$RB_LIMIT}}"
+export RB_MATRIX="$RB_ROOT/runs/$RB_STUDY/matrix/$RB_RUN_ID"
 export RB_NAME=study                                 # corpus name inside HippoRAG file names
 
 # Model served by vLLM for every LLM role (extraction, query NER, bridge, answers).

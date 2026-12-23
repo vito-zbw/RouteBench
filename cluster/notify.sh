@@ -19,7 +19,7 @@ rb_next_step() {  # what to do after this stage succeeds
         setup)   echo "Next: queue 1_extract (or the queued chain will start)." ;;
         extract) echo "Next: 2_graph starts when every shard is done (if chained); otherwise submit it." ;;
         graph)   echo "Next: 3_matrix starts automatically if chained; otherwise submit it." ;;
-        matrix)  echo "Next: results are in results/$RB_STUDY/. Send them to Claude to check." ;;
+        matrix)  echo "Next: results are in results/$RB_RUN_ID/. Send them to Claude to check." ;;
         *)       echo "" ;;
     esac
 }
