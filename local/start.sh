@@ -21,7 +21,9 @@ if [ -f "$state" ]; then
     fi
 fi
 echo "== $(date) local/start.sh $name" >> "$log"
-nohup bash -c '"$1/local/run.sh" >> "$2" 2>&1; echo "finished $? $(date +%s)" > "$3"' \
+# setsid puts the run in its own session, so restarting or closing Claude Code (or
+# the terminal) does not stop it along with the shell that started it.
+nohup setsid bash -c '"$1/local/run.sh" >> "$2" 2>&1; echo "finished $? $(date +%s)" > "$3"' \
     _ "$repo" "$log" "$state" < /dev/null > /dev/null 2>&1 &
 echo "running $! $(date +%s)" > "$state"
 echo "started $name run (pid $!); log: local-$name.log; check with local/status.sh $name"
