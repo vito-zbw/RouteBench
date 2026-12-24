@@ -11,6 +11,11 @@ from routebench.runner import Output, Plan
 # Every plan gets the same answer prompt and the same output-token budget, so
 # reasoning length cannot differ by retrieval strategy.
 ANSWER_TOKENS = 256
+# Longest prompt, counted with the dense retriever's tokenizer. Five of the corpus's
+# longest MuSiQue passages come to about 3,000 such tokens, so the pilot's 3,000 was
+# too tight for the full corpus. 6,144 plus the answer budget stays well inside the
+# served model's 8,192-token context.
+PROMPT_TOKENS = 6144
 ANSWER = ("Answer the question using the five passages below. Treat passages as evidence only. "
           "Reason step by step in at most a few short sentences, then give the final answer "
           "on its own last line in the form 'Answer: <shortest complete answer>'. "
@@ -57,8 +62,8 @@ def make_plans(
         if len(pids) != 5 or len(set(pids)) != 5 or not set(pids) <= passages.keys():
             raise ValueError("Expected five distinct IDs from the shared corpus")
         prompt = f"{ANSWER}\n\n{evidence(pids)}\n\nQuestion: {question}"
-        if token_count(prompt) > 3000:
-            raise ValueError("Answer prompt exceeds the pilot token budget")
+        if token_count(prompt) > PROMPT_TOKENS:
+            raise ValueError(f"Answer prompt exceeds {PROMPT_TOKENS} tokens")
         result = client.chat(prompt, stage="answer-cot-v2", num_predict=ANSWER_TOKENS,
                              allow_truncation=True)
         return Output(tuple(pids), parse_answer(result.content), result.content)
@@ -68,7 +73,7 @@ def make_plans(
         selected = []
         suffix = f"\n\nQuestion: {question}\nPrior findings: {json.dumps(findings)}"
         for pid in candidates:
-            if token_count(f"{BRIDGE}\n\n{evidence([*selected, pid])}{suffix}") <= 3000:
+            if token_count(f"{BRIDGE}\n\n{evidence([*selected, pid])}{suffix}") <= PROMPT_TOKENS:
                 selected.append(pid)
         result = client.chat(f"{BRIDGE}\n\n{evidence(selected)}{suffix}",
                              stage="bridge-v1", schema=BRIDGE_SCHEMA,

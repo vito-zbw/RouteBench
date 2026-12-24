@@ -2,9 +2,16 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from routebench.inference.ollama import OllamaClient
 from routebench.ledger import Ledger
-from routebench.retrieval.live_plans import ANSWER_TOKENS, make_plans, parse_answer
+from routebench.retrieval.live_plans import (
+    ANSWER_TOKENS,
+    PROMPT_TOKENS,
+    make_plans,
+    parse_answer,
+)
 
 
 def test_same_ranked_evidence_gets_same_answer_prompt(tmp_path: Path) -> None:
@@ -86,4 +93,25 @@ def test_all_plans_share_answer_budget(tmp_path: Path) -> None:
                        lambda _text: list(passages)[:5], client, lambda text: len(text.split()))
     assert {plan("Who?").answer for plan in plans.values()} == {"Ada"}
     assert budgets == [ANSWER_TOKENS] * 3
+    ledger.close()
+
+
+def test_long_passages_fit_and_oversized_prompts_fail(tmp_path: Path) -> None:
+
+
+    def transport(_url: str, payload: dict[str, Any], _timeout: float) -> dict[str, Any]:
+        return {"model": "fixture", "message": {"content": "Answer: Ada"}}
+
+    ledger = Ledger(tmp_path / "calls.sqlite")
+    client = OllamaClient(ledger, model="fixture", digest="fixture", transport=transport)
+
+    def plans_for(words: int) -> dict[str, Any]:
+        passages = {str(i): f"Title {i}\n" + "word " * words for i in range(5)}
+        return make_plans(passages, lambda _text, _k: [(pid, 1.0) for pid in passages],
+                          lambda _text: list(passages), client, lambda text: len(text.split()))
+
+    # Five 700-word passages (about 3,500 tokens) used to fail the pilot's 3,000 cap.
+    assert plans_for(700)["dense"]("Who?").answer == "Ada"
+    with pytest.raises(ValueError, match="exceeds"):
+        plans_for(PROMPT_TOKENS // 5 + 10)["dense"]("Who?")
     ledger.close()
