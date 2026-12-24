@@ -60,7 +60,14 @@ def main() -> None:
     corpus = {r["pid"]: f'{r["title"]}\n{r["text"]}' for r in json.loads(corpus_bytes)}
     graph_pids = json.loads((graph_root / "row_to_pid.json").read_bytes())
     if graph_pids != list(corpus):
-        raise ValueError("Graph and dense corpus must have the same ordered passage IDs")
+        pids = list(corpus)
+        first = next((i for i, (a, b) in enumerate(zip(graph_pids, pids)) if a != b),
+                     min(len(graph_pids), len(pids)))
+        raise ValueError(
+            "Graph and dense corpus must have the same ordered passage IDs: the graph in "
+            f"{graph_root} has {len(graph_pids)} passages, the corpus in {prepared} has "
+            f"{len(pids)}, and they first differ at position {first}. The graph was probably "
+            "built from another prepared corpus (check RB_PARENTS and RB_STUDY).")
     split_info = json.loads(read("split.json"))
     split = split_info["parents"]
     wanted = set(args.splits.split(","))

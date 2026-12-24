@@ -121,6 +121,13 @@ def main() -> None:
     corpus = load_corpus(args.prepared)
     args.output.mkdir(parents=True, exist_ok=True)
     if args.finalize:
+        # Never finalize (and so rebuild the graph from) another corpus's extraction:
+        # with RB_PARENTS set by mistake, a full study's checkpoints would pass for a smoke one.
+        frozen = args.output / "inputs.json"
+        corpus_digest = digest((args.prepared / "corpus.json").read_bytes())
+        if frozen.exists() and json.loads(frozen.read_bytes())["corpus"] != corpus_digest:
+            raise SystemExit(f"{args.output} was extracted from another prepared corpus than "
+                             f"{args.prepared}; check RB_PARENTS and RB_STUDY")
         finalize(corpus, args.output, args.name, args.tag)
         return
     model_hash = factory.model_fingerprint(args)
