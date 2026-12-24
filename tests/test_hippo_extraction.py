@@ -77,3 +77,30 @@ def test_lenient_attempt_accepts_truncated_openie(tmp_path: Path) -> None:
     assert result["salvaged"]["openie_truncated"] and not result["salvaged"]["ner_truncated"]
     assert sent[1]["repetition_penalty"] == 1.1 and sent[1]["max_tokens"] == 1024
     ledger.close()
+
+
+def test_query_entities_recover_from_cut_off_output() -> None:
+    from routebench.inference.ollama import InferenceError, Result
+    from routebench.retrieval.hippo_extraction import extract_query_entities
+
+    prompts = {"query_prompt_one_shot_input": "Q", "query_prompt_one_shot_output": "{}",
+               "query_prompt_template": "{}"}
+
+    class Client:
+        def __init__(self, script: dict[int, Any]) -> None:
+            self.script = script
+
+        def chat(self, _prompt: str, *, num_predict: int, **_: Any) -> Any:
+            outcome = self.script[num_predict]
+            if isinstance(outcome, Exception):
+                raise outcome
+            return Result(outcome[0], 1, num_predict, False, outcome[1])
+
+    whole = json.dumps({"named_entities": ["Ada", "Oslo"]})
+    assert extract_query_entities("Who?", prompts, Client(
+        {128: ('{"named_entities": ["Ada", "Os', True), 256: (whole, False)})) == ["Ada", "Oslo"]
+    assert extract_query_entities("Who?", prompts, Client(
+        {128: ('{"named_entities": ["Ada", "Os', True),
+         256: ('{"named_entities": ["Ada", "Oslo", "Be', True)})) == ["Ada", "Oslo"]
+    assert extract_query_entities("Who?", prompts, Client(
+        {128: InferenceError("bad"), 256: InferenceError("bad")})) == []

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from routebench.data.prepare import REVISION
+from routebench.inference.ollama import InferenceError
 
 NER_SCHEMA = {
     "type": "object",
@@ -162,6 +163,18 @@ def extract_query_entities(
         {"role": "assistant", "content": prompts["query_prompt_one_shot_output"]},
         {"role": "user", "content": prompts["query_prompt_template"].format(question)},
     ]
-    result = client.chat("", stage=f"v1-query-ner:{REVISION}", messages=messages,
-                         schema=NER_SCHEMA, validate=validate_entities, num_predict=128)
-    return list(json.loads(result.content)["named_entities"])
+    # A question's entity list that runs out of room is asked again with twice the room;
+    # if that is cut off too, the complete entities in it are kept (as at extraction).
+    # With none, HippoRAG v1 itself falls back to a uniform start over the passages.
+    cut_off = ""
+    for budget in (128, 256):
+        try:
+            result = client.chat("", stage=f"v1-query-ner:{REVISION}", messages=messages,
+                                 schema=NER_SCHEMA, validate=validate_entities,
+                                 num_predict=budget, allow_truncation=True)
+        except InferenceError:
+            continue
+        if not result.truncated:
+            return list(json.loads(result.content)["named_entities"])
+        cut_off = result.content
+    return salvage_entities(cut_off)[0] if cut_off else []

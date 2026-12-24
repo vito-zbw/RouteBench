@@ -5,9 +5,15 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from routebench.inference.ollama import InferenceError
 from routebench.retrieval.iterative import Bridge, Hit, Search, retrieve
 from routebench.runner import Output, Plan
 
+# A bridge (the iterative plan's next search) gets 192 output tokens. One that runs
+# out of room is asked again with this many; if it still can't give a complete bridge,
+# the iterative plan stops searching and answers from the passages it already has.
+BRIDGE_TOKENS = 192
+BRIDGE_RETRY_TOKENS = 512
 # Every plan gets the same answer prompt and the same output-token budget, so
 # reasoning length cannot differ by retrieval strategy.
 ANSWER_TOKENS = 256
@@ -75,11 +81,20 @@ def make_plans(
         for pid in candidates:
             if token_count(f"{BRIDGE}\n\n{evidence([*selected, pid])}{suffix}") <= PROMPT_TOKENS:
                 selected.append(pid)
-        result = client.chat(f"{BRIDGE}\n\n{evidence(selected)}{suffix}",
-                             stage="bridge-v1", schema=BRIDGE_SCHEMA,
-                             validate=validate_bridge, num_predict=192)
-        data = json.loads(result.content)
-        return Bridge(data["fact"], data["query"], data["stop"])
+        prompt = f"{BRIDGE}\n\n{evidence(selected)}{suffix}"
+        for budget in (BRIDGE_TOKENS, BRIDGE_RETRY_TOKENS):
+            try:
+                result = client.chat(prompt, stage="bridge-v1", schema=BRIDGE_SCHEMA,
+                                     validate=validate_bridge, num_predict=budget,
+                                     allow_truncation=True)
+            except InferenceError:
+                continue  # every attempt was cut off or malformed; try the larger budget
+            if not result.truncated:
+                data = json.loads(result.content)
+                return Bridge(data["fact"], data["query"], data["stop"])
+        # No usable bridge: stop searching. The failed calls stay in the ledger, so their
+        # time and tokens still count toward this question's cost.
+        return Bridge("", "", True)
 
     def iterative(question: str) -> Output:
         trace = retrieve(question, dense, follow_up, query_mode=iterative_query_mode)

@@ -115,3 +115,55 @@ def test_long_passages_fit_and_oversized_prompts_fail(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="exceeds"):
         plans_for(PROMPT_TOKENS // 5 + 10)["dense"]("Who?")
     ledger.close()
+
+
+class _ScriptedClient:
+    """Answers bridge and answer calls from a script keyed by output budget."""
+
+    def __init__(self, bridges: dict[int, Any]) -> None:
+        self.bridges = bridges
+        self.calls: list[tuple[str, int]] = []
+
+    def chat(self, prompt: str, *, stage: str, num_predict: int, **_: Any) -> Any:
+        from routebench.inference.ollama import InferenceError, Result
+
+        self.calls.append((stage, num_predict))
+        if stage.startswith("bridge"):
+            outcome = self.bridges[num_predict]
+            if isinstance(outcome, Exception):
+                raise outcome
+            content, truncated = outcome
+            return Result(content, 10, num_predict, False, truncated)
+        if stage.startswith("answer"):
+            return Result("Answer: Ada", 10, 5, False, False)
+        raise InferenceError(f"unexpected stage {stage}")
+
+
+def _iterative(client: _ScriptedClient) -> Any:
+    passages = {str(i): f"Title {i}\nInvented evidence {i}" for i in range(12)}
+    order = list(passages)
+
+    def search(text: str, k: int) -> list[tuple[str, float]]:
+        start = 5 if text != "Who?" else 0
+        return [(pid, 1.0) for pid in order[start:] + order[:start]][:k]
+
+    return make_plans(passages, search, lambda _text: order[:5], client,
+                      lambda text: len(text.split()))["iterative"]
+
+
+def test_cut_off_bridge_is_asked_again_with_more_room() -> None:
+    done = json.dumps({"fact": "Ada wrote it", "query": "Ada birthplace", "stop": True})
+    client = _ScriptedClient({192: ('{"fact": "Ada wrote', True), 512: (done, False)})
+    assert _iterative(client)("Who?").answer == "Ada"
+    assert [c for c in client.calls if c[0] == "bridge-v1"] == [("bridge-v1", 192),
+                                                                ("bridge-v1", 512)]
+
+
+def test_unusable_bridge_stops_the_search_instead_of_the_run() -> None:
+    from routebench.inference.ollama import InferenceError
+
+    client = _ScriptedClient({192: ('{"fact": "Ada', True),
+                              512: InferenceError("2 attempts failed: Generation truncated")})
+    output = _iterative(client)("Who?")
+    assert output.answer == "Ada" and len(output.ranked_ids) == 5
+    assert sum(1 for stage, _ in client.calls if stage == "bridge-v1") == 2
