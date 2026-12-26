@@ -27,9 +27,11 @@ def main() -> None:
     equivalents = json.loads((args.prepared / "equivalent_pids.json").read_bytes())
     canonical = {member: pid for pid, members in equivalents.items() for member in members}
 
-    index = DenseIndex(corpus)  # builds the same vectors as the matrix
+    index = DenseIndex(corpus)
     pids = list(corpus)
-    passages = index.vectors
+    texts_all = list(corpus.values())
+    # Raw encoder output (the index itself now stores unit vectors).
+    passages = np.concatenate([index.encode(texts_all[i:i + 8]) for i in range(0, len(texts_all), 8)])
     unit = passages / np.linalg.norm(passages, axis=1, keepdims=True)
     texts = [q["text"] for q in queries]
     asked = np.concatenate([index.encode(texts[i:i + 64]) for i in range(0, len(texts), 64)])

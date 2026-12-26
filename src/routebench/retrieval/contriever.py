@@ -24,6 +24,12 @@ def local_only() -> bool:
 
 
 class DenseIndex:
+    # Cosine similarity, as HippoRAG v1's Contriever baseline uses: raw inner products
+    # favour long passages (vector norm tracks passage length) and cost about 4 points of
+    # multi-hop recall@5 on MuSiQue (exact search: 42.8 inner product, 46.6 cosine,
+    # 46.6 published). Router features use encode(), which stays unnormalized.
+    SIMILARITY = "cosine"
+
     def __init__(self, passages: Mapping[str, str], *, device: str | None = None,
                  batch_size: int = 8) -> None:
         import hnswlib
@@ -41,10 +47,10 @@ class DenseIndex:
             CONTRIEVER, revision=REVISION, local_files_only=local_only(),
         ).eval().to(self.device)
         texts = list(passages.values())
-        self.vectors = np.concatenate(
+        self.vectors = _unit(np.concatenate(
             [self.encode(texts[index:index + batch_size])
              for index in range(0, len(texts), batch_size)],
-        )
+        ))
         self.index = hnswlib.Index(space="ip", dim=self.vectors.shape[1])
         self.index.init_index(max_elements=len(self.pids), ef_construction=200, M=32, random_seed=42)
         self.index.add_items(self.vectors, np.arange(len(self.pids)), num_threads=1)
@@ -63,7 +69,17 @@ class DenseIndex:
             pooled = hidden.masked_fill(~mask, 0).sum(1) / mask.sum(1)
             return pooled.float().cpu().numpy()
 
+    def embed_query(self, texts: Sequence[str]) -> Any:
+        """Query vectors in the index's space (unit length, so inner product = cosine)."""
+        return _unit(self.encode(texts))
+
     def search(self, text: str, k: int = 5) -> list[tuple[str, float]]:
-        indices, distances = self.index.knn_query(self.encode([text]), k=k, num_threads=1)
+        indices, distances = self.index.knn_query(self.embed_query([text]), k=k, num_threads=1)
         return [(self.pids[index], 1 - float(distance))
                 for index, distance in zip(indices[0], distances[0], strict=True)]
+
+
+def _unit(vectors: Any) -> Any:
+    import numpy as np
+
+    return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)

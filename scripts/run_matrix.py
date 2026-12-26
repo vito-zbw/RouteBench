@@ -93,7 +93,7 @@ def main() -> None:
     fingerprints = {
         "corpus": digest(corpus_bytes), "split": manifest["outputs"]["split.json"],
         "backend": args.backend, "model": args.model, "model_digest": model_hash,
-        "contriever": REVISION, "device": dense.device,
+        "contriever": REVISION, "device": dense.device, "dense_similarity": DenseIndex.SIMILARITY,
         "prompts": digest(json.dumps(prompts, sort_keys=True).encode()),
         "answer_prompt": digest(ANSWER.encode()), "answer_tokens": str(ANSWER_TOKENS),
         "iterative_query_mode": args.iterative_query_mode,

@@ -53,7 +53,7 @@ def main() -> None:
     pids = np.asarray(dense.pids)
     for q in queries:
         qid = q["qid"]
-        vector = dense.encode([q["text"]])
+        vector = dense.embed_query([q["text"]])
         exact[qid] = pids[np.argsort(-(dense.vectors @ vector[0]), kind="stable")[:5]].tolist()
         measured[qid] = {}
         for ef in efforts:
@@ -75,7 +75,7 @@ def main() -> None:
     reloaded.load_index(str(index_path))
     reloaded.set_ef(64)
     for q in queries:
-        hits, _ = reloaded.knn_query(dense.encode([q["text"]]), k=5, num_threads=1)
+        hits, _ = reloaded.knn_query(dense.embed_query([q["text"]]), k=5, num_threads=1)
         assert pids[hits[0]].tolist() == measured[q["qid"]][64][0]
 
     # Gold is used only after search and reload parity have been checked.
@@ -110,6 +110,7 @@ def main() -> None:
     (output / "sweep.json").write_text(json.dumps({
         "rows": rows, "dense_build_s": build_s, "index_bytes": index_path.stat().st_size,
         "passage_vector_bytes": dense.vectors.nbytes, "reload_parity": True,
+        "similarity": DenseIndex.SIMILARITY,
     }, indent=2) + "\n")
 
 
