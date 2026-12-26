@@ -205,6 +205,26 @@ then run the same three jobs. Each dataset gets its own corpus, graph and matrix
 follow-up search (already-returned passages are still excluded). Use a new
 `RB_RUN_ID` so it is stored as a separate run.
 
+## Llama 3.1 8B instead of Qwen2.5-7B
+
+`RB_LLM=llama3.1-8b` serves `meta-llama/Llama-3.1-8B-Instruct` for every LLM role and
+names the study `<dataset>-full-01-llama3.1-8b`, so it never mixes with the Qwen runs.
+It is a separate study: its own extraction, graph and matrix.
+
+Llama 3.1 is gated: accept Meta's licence on its Hugging Face page with your account,
+create a read token there, and export it for the download only. Setup records the
+commit it downloaded in `workspace/models/`, and every later job serves exactly that.
+
+```bash
+export RB_LLM=llama3.1-8b
+HF_TOKEN=<your read token> RB_SETUP=data sbatch cluster/0_setup.sbatch   # weights only; data and envs are kept
+e=$(sbatch --parsable cluster/1_extract.sbatch)
+g=$(sbatch --parsable --dependency=afterok:$e cluster/2_graph.sbatch)
+sbatch --dependency=afterok:$g cluster/3_matrix.sbatch
+```
+
+On the PC, `RB_LLM=llama3.1-8b local/start.sh smoke` does the same with FP8 weights.
+
 ## Optional: larger models
 
 Larger models fit on the MI350X (288 GB each). Set `RB_GPU=amd`, `RB_MODEL` (for

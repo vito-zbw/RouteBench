@@ -2,7 +2,7 @@
 # One-time data and model setup. Run through cluster/0_setup.sbatch. Safe to rerun; skips finished steps.
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
-mkdir -p "$RB_ROOT/prepared"
+mkdir -p "$RB_ROOT/prepared" "$RB_ROOT/models"
 # Any Python 3.11 with huggingface_hub; defaults to the NVIDIA pipeline environment.
 PYBIN="${RB_SETUP_PYTHON:-$RB_ENVS/pipeline-nvidia/bin/python}"
 export HF_HOME
@@ -30,6 +30,13 @@ from huggingface_hub import HfApi, snapshot_download
 snapshot_download("facebook/contriever", revision="$RB_CONTRIEVER_REVISION")
 info = HfApi().model_info("$RB_MODEL", revision="${RB_MODEL_REVISION:-main}")
 snapshot_download("$RB_MODEL", revision=info.sha)
-print("Set RB_MODEL_REVISION=" + info.sha + " in cluster/env.sh")
+print("downloaded $RB_MODEL at commit " + info.sha)
+open("$rb_revision_file.new", "w").write(info.sha + "\n")
 PY
+# Record the commit so every later job serves exactly these weights. Never repin silently.
+if [ -f "$rb_revision_file" ] && ! cmp -s "$rb_revision_file" "$rb_revision_file.new"; then
+    echo "$rb_revision_file already pins another commit; delete it to repin" >&2
+    rm -f "$rb_revision_file.new"; exit 1
+fi
+mv "$rb_revision_file.new" "$rb_revision_file"
 rb_pin_hf_refs

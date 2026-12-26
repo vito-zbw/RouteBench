@@ -15,14 +15,15 @@ repo="$(cd "$(dirname "$0")/.." && pwd -P)"
 export RB_REPO="$repo"
 export RB_QUANT="${RB_QUANT-fp8}"
 export RB_DATASET="${RB_DATASET:-musique}"
-export RB_STUDY="${RB_STUDY:-${RB_DATASET}${RB_PARENTS:+-p$RB_PARENTS}-local${RB_QUANT:+-$RB_QUANT}}"
+rb_llm_suffix=$([ "${RB_LLM:-qwen2.5-7b}" = qwen2.5-7b ] || echo "-$RB_LLM")
+export RB_STUDY="${RB_STUDY:-${RB_DATASET}${RB_PARENTS:+-p$RB_PARENTS}-local$rb_llm_suffix${RB_QUANT:+-$RB_QUANT}}"
 export RB_GPU_MEM="${RB_GPU_MEM:-0.80}"
 export RB_SETUP_DATASETS="${RB_SETUP_DATASETS:-$RB_DATASET}"
 source "$repo/cluster/env.sh"
 
 stage_setup() {
     if [ -x "$RB_ENVS/pipeline-nvidia/bin/python" ] && [ -x "$RB_ENVS/serve-nvidia/bin/vllm" ] \
-        && [ -d "$RB_PREPARED" ]; then
+        && [ -d "$RB_PREPARED" ] && [ -n "$RB_MODEL_REVISION" ]; then
         echo "setup already done (environments and $RB_PREPARED exist)"; return
     fi
     RB_SETUP="${RB_SETUP:-nvidia data}" RB_DATASETS="$RB_SETUP_DATASETS" \

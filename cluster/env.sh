@@ -52,7 +52,17 @@ export RB_GPU="${RB_GPU:-nvidia}"
 
 # Dataset and study names. DATASET is one of musique, 2wikimultihopqa, hotpotqa.
 export RB_DATASET="${RB_DATASET:-musique}"
-export RB_STUDY="${RB_STUDY:-${RB_DATASET}-full-01}"
+# Answer and extraction model, by preset: qwen2.5-7b (default) or llama3.1-8b. Each model
+# is its own study (own extraction, graph and matrix); the default study name carries the
+# preset for any model but the default. For another model, set RB_MODEL and RB_TAG.
+export RB_LLM="${RB_LLM:-qwen2.5-7b}"
+case "$RB_LLM" in
+    qwen2.5-7b)  rb_llm_model=Qwen/Qwen2.5-7B-Instruct;          rb_llm_tag=qwen2.5-7b-instruct ;;
+    llama3.1-8b) rb_llm_model=meta-llama/Llama-3.1-8B-Instruct;  rb_llm_tag=llama3.1-8b-instruct ;;
+    *) rb_llm_model=""; rb_llm_tag="" ;;
+esac
+rb_llm_suffix=$([ "$RB_LLM" = qwen2.5-7b ] || echo "-$RB_LLM")
+export RB_STUDY="${RB_STUDY:-${RB_DATASET}-full-01$rb_llm_suffix}"
 export RB_PARENTS="${RB_PARENTS:-}"                 # empty = all parents; e.g. 25 for a smoke run
 export RB_PREPARED="$RB_ROOT/prepared/$RB_DATASET${RB_PARENTS:+-p$RB_PARENTS}"
 export RB_EXTRACT="$RB_ROOT/runs/$RB_STUDY/extraction"
@@ -63,22 +73,26 @@ export RB_MATRIX="$RB_ROOT/runs/$RB_STUDY/matrix/$RB_RUN_ID"
 export RB_NAME=study                                 # corpus name inside HippoRAG file names
 
 # Model served by vLLM for every LLM role (extraction, query NER, bridge, answers).
-export RB_MODEL="${RB_MODEL:-Qwen/Qwen2.5-7B-Instruct}"
-# Pinned Hugging Face commit of the default model (the one the first cluster setup downloaded).
-# For another RB_MODEL, set its commit here (setup_data.sh prints it).
+export RB_MODEL="${RB_MODEL:-${rb_llm_model:?Unknown RB_LLM $RB_LLM: set RB_MODEL and RB_TAG}}"
+# Pinned Hugging Face commit of the model. The default model's commit is the one the first
+# cluster setup downloaded. For any other model, setup_data.sh records the commit it
+# downloaded in workspace/models/, and every later job reads it from there.
+rb_revision_file="$RB_ROOT/models/${RB_MODEL//\//__}.revision"
 if [ -z "${RB_MODEL_REVISION:-}" ] && [ "$RB_MODEL" = Qwen/Qwen2.5-7B-Instruct ]; then
     RB_MODEL_REVISION=a09a35458c702b33eeacc393d103063234e8bc28
+elif [ -z "${RB_MODEL_REVISION:-}" ] && [ -f "$rb_revision_file" ]; then
+    RB_MODEL_REVISION=$(cat "$rb_revision_file")
 fi
 export RB_MODEL_REVISION="${RB_MODEL_REVISION:-}"
 # Optional weight quantization done by vLLM when it loads the model, e.g. fp8 so the
 # 7B model fits a 16 GB GPU (RTX 4080 Super). Same checkpoint, but a different study:
 # it is part of the model fingerprint and the file tag, so runs never mix.
 export RB_QUANT="${RB_QUANT:-}"
-export RB_TAG="${RB_TAG:-qwen2.5-7b-instruct${RB_QUANT:+-$RB_QUANT}}"   # tag in HippoRAG file names
+export RB_TAG="${RB_TAG:-${rb_llm_tag:?set RB_TAG for a custom RB_MODEL}${RB_QUANT:+-$RB_QUANT}}"   # tag in HippoRAG file names
 export RB_PORT="${RB_PORT:-8000}"
 export RB_MAX_LEN="${RB_MAX_LEN:-8192}"
 export RB_GPU_MEM="${RB_GPU_MEM:-0.80}"              # leave room for Contriever on the same GPU
-# The 7B model in 16-bit needs about 15 GB for weights alone, so a job stops early on a
+# The 7B and 8B models in 16-bit need about 15 to 16 GB for weights alone, so a job stops early on a
 # smaller GPU. RB_GPU_NAME, if set, must appear in the GPU's name (e.g. "4090"); keep one
 # GPU type for a whole study, or the timing numbers are not comparable.
 export RB_MIN_GPU_GB="${RB_MIN_GPU_GB:-20}"
