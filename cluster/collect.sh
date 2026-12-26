@@ -27,4 +27,6 @@ for path in glob.glob(f"{sys.argv[1]}/calls-*.sqlite"):
     totals["input_tokens"] += tin or 0; totals["output_tokens"] += tout or 0
 print(json.dumps(totals, indent=2))
 PY
+# Workload and break-even analysis (RQ3) from the files just copied; no model needed.
+rb_python "$RB_REPO/scripts/workload_report.py" --results "$out" > /dev/null && echo "copied workload/"
 echo "results in $out"

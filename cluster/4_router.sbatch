@@ -16,4 +16,6 @@ rb_python "$RB_REPO/scripts/train_router.py" --prepared "$RB_PREPARED" \
 out="$RB_RESULTS/$RB_RUN_ID"; mkdir -p "$out"
 cp "$RB_MATRIX/$name/results.json" "$out/$name-results.json"
 cp "$RB_MATRIX/$name/policy.json" "$out/$name-policy.json"
-echo "results in $out/$name-results.json"
+# Redo the workload analysis so it includes this router's per-question choices.
+rb_python "$RB_REPO/scripts/workload_report.py" --results "$out" --router "$name-results.json"
+echo "results in $out/$name-results.json and $out/workload/"
