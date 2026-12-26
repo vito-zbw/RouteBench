@@ -217,8 +217,10 @@ commit it downloaded in `workspace/models/`, and every later job serves exactly 
 
 ```bash
 export RB_LLM=llama3.1-8b
-HF_TOKEN=<your read token> RB_SETUP=data sbatch cluster/0_setup.sbatch   # weights only; data and envs are kept
-e=$(sbatch --parsable cluster/1_extract.sbatch)
+read -rsp "HF token: " HF_TOKEN; echo   # typed, not echoed, and kept out of shell history
+s=$(HF_TOKEN=$HF_TOKEN RB_SETUP=data sbatch --parsable cluster/0_setup.sbatch)   # weights only; data and envs are kept
+unset HF_TOKEN
+e=$(sbatch --parsable --dependency=afterok:$s cluster/1_extract.sbatch)
 g=$(sbatch --parsable --dependency=afterok:$e cluster/2_graph.sbatch)
 sbatch --dependency=afterok:$g cluster/3_matrix.sbatch
 ```
