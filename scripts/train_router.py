@@ -192,16 +192,42 @@ def main() -> None:
     test_rows = matrix("test")
     test_features = [features(q) for q in test]
     result = {p: evaluate(test_rows, test, [p] * len(test), [0.] * len(test)) for p in PLANS}
-    decisions_by_policy = {}
+    decisions_by_policy: dict[str, list[str]] = {}
+    times_by_policy: dict[str, list[float]] = {}
     h_decisions, h_times = [], []
     for q in test:
         start = perf_counter_ns()
         h_decisions.append(decide(*heuristic, len(q["text"].split())))
         h_times.append((perf_counter_ns() - start) / 1e6)
     result["heuristic"] = evaluate(test_rows, test, h_decisions, h_times)
-    decisions_by_policy["heuristic"] = h_decisions
-    result["oracle"] = evaluate(test_rows, test, [oracle(observations(test_rows, q))
-                                                for q in test], [0.] * len(test))
+    decisions_by_policy["heuristic"], times_by_policy["heuristic"] = h_decisions, h_times
+    oracle_decisions = [oracle(observations(test_rows, q)) for q in test]
+    result["oracle"] = evaluate(test_rows, test, oracle_decisions, [0.] * len(test))
+    decisions_by_policy["oracle"] = oracle_decisions
+
+    # One set of parent-clustered bootstrap draws, shared by every comparison below.
+    clusters = [[i for i, q in enumerate(test) if q["parent_id"] == parent]
+                for parent in dict.fromkeys(q["parent_id"] for q in test)]
+    draws = [[i for cluster in draw for i in clusters[cluster]]
+             for draw in np.random.default_rng(42).integers(0, len(clusters),
+                                                            size=(2000, len(clusters)))]
+
+    def paired(decisions: list[str], times: list[float], against: str) -> dict[str, Any]:
+        """F1 gain and time saved by a policy against one fixed plan, with 95% intervals."""
+        a = [test_rows[q["qid"], d] for q, d in zip(test, decisions, strict=True)]
+        b = [test_rows[q["qid"], against] for q in test]
+
+        def stats(idx: list[int]) -> tuple[float, float]:
+            delta = float(np.mean([a[i]["f1"] - b[i]["f1"] for i in idx]))
+            saved = 1 - (sum(a[i]["total_ms"] + times[i] for i in idx)
+                         / sum(b[i]["total_ms"] for i in idx))
+            return delta, saved
+
+        point = stats(list(range(len(test))))
+        boot = np.array([stats(idx) for idx in draws])
+        return {"f1_delta": point[0], "f1_delta_ci": np.percentile(boot[:, 0], [2.5, 97.5]).tolist(),
+                "savings": point[1], "savings_ci": np.percentile(boot[:, 1], [2.5, 97.5]).tolist()}
+
     for key, variant in variants.items():
         model = variant["model"]
         decisions, times = [], []
@@ -210,30 +236,32 @@ def main() -> None:
             decisions.append(predict(model, x))
             times.append(t + (perf_counter_ns() - start) / 1e6)
         result[key] = evaluate(test_rows, test, decisions, times)
-        decisions_by_policy[key] = decisions
+        decisions_by_policy[key], times_by_policy[key] = decisions, times
         cutoff, cost = key.split(":")
         labels = [select_label(observations(test_rows, q), float(cutoff), cost) for q in test]
         result[key]["confusion"] = dict(Counter(f"{label}->{p}" for label, p in
                                                zip(labels, decisions, strict=True) if label))
+        labelled = [(label, p) for label, p in zip(labels, decisions, strict=True) if label]
+        result[key]["label_accuracy"] = (sum(label == p for label, p in labelled) / len(labelled)
+                                         if labelled else None)
         if key == "0.5:latency":
-            rng = np.random.default_rng(42)
-            clusters = [[i for i, q in enumerate(test) if q["parent_id"] == parent]
-                        for parent in dict.fromkeys(q["parent_id"] for q in test)]
-            delta, savings = [], []
-            for draw in rng.integers(0, len(clusters), size=(2000, len(clusters))):
-                idx = [i for cluster in draw for i in clusters[cluster]]
-                a = [test_rows[test[i]["qid"], decisions[i]] for i in idx]
-                b = [test_rows[test[i]["qid"], reference] for i in idx]
-                delta.append(np.mean([r["f1"] - s["f1"] for r, s in zip(a, b, strict=True)]))
-                savings.append(1 - sum(r["total_ms"] + times[i] for r, i in
-                                      zip(a, idx, strict=True)) / sum(s["total_ms"] for s in b))
-            result[key]["f1_delta_ci"] = np.percentile(delta, [2.5, 97.5]).tolist()
-            result[key]["savings_ci"] = np.percentile(savings, [2.5, 97.5]).tolist()
+            # Against the plan that validation chose, as frozen before the test split was read.
+            versus = paired(decisions, times, reference)
+            result[key]["f1_delta_ci"] = versus["f1_delta_ci"]
+            result[key]["savings_ci"] = versus["savings_ci"]
 
-    export = {"test": result, "policy_sha256": policy_hash,
-                  "scores_sha256": hashlib.sha256(scores_bytes).hexdigest()}
+    # Every routed policy against every fixed plan, including the best one on test.
+    for key, decisions in decisions_by_policy.items():
+        if key != "oracle":
+            result[key]["versus"] = {p: paired(decisions, times_by_policy[key], p) for p in PLANS}
+    decisions_export = {key: dict(zip([q["qid"] for q in test], decisions, strict=True))
+                        for key, decisions in decisions_by_policy.items()}
+
+    export = {"test": result, "reference": reference, "decisions": decisions_export,
+              "policy_sha256": policy_hash,
+              "scores_sha256": hashlib.sha256(scores_bytes).hexdigest()}
     (args.output / "results.json").write_text(json.dumps(export, indent=2) + "\n")
-    print(json.dumps(export, indent=2))
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

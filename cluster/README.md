@@ -187,6 +187,13 @@ Two commands run outside the sandbox, as `excludedCommands`:
 Run `local/run.sh setup` yourself first, outside Claude Code, since setup downloads from
 many sites. The later stages run offline apart from the phone notifications.
 
+## Rerunning only the router
+
+`sbatch cluster/4_router.sbatch` (with the same `RB_STUDY` and `RB_RUN_ID` exports)
+trains and tests the routers again from a finished matrix's `scores.json` on a CPU
+node, with no LLM. It writes to a new folder (`RB_ROUTER_NAME`, default `router-v2`)
+and copies `router-v2-results.json` and `router-v2-policy.json` to `results/<run>/`.
+
 ## Other datasets
 
 Set `RB_DATASET=2wikimultihopqa` or `RB_DATASET=hotpotqa` and a new `RB_STUDY`,

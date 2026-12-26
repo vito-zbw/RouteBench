@@ -7,8 +7,10 @@ rb_pin_hf_refs
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 echo "job ${SLURM_JOB_ID:-local} on $(hostname), GPU family $RB_GPU, model $RB_MODEL@$RB_MODEL_REVISION"
 echo "study $RB_STUDY, run $RB_RUN_ID; prepared $RB_PREPARED; extraction $RB_EXTRACT"
-if [ "$RB_GPU" = amd ]; then rocm-smi || true; else nvidia-smi || true; fi
-if [ -n "${SLURM_JOB_ID:-}" ] && [ "$RB_GPU" = nvidia ] && command -v nvidia-smi >/dev/null 2>&1; then
+if [ "${RB_NEEDS_GPU:-1}" = 1 ]; then
+    if [ "$RB_GPU" = amd ]; then rocm-smi || true; else nvidia-smi || true; fi
+fi
+if [ "${RB_NEEDS_GPU:-1}" = 1 ] && [ -n "${SLURM_JOB_ID:-}" ] && [ "$RB_GPU" = nvidia ] && command -v nvidia-smi >/dev/null 2>&1; then
     gpu_name=$(nvidia-smi --query-gpu=name --format=csv,noheader -i 0)
     gpu_mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i 0)
     if [ -n "$RB_GPU_NAME" ] && [[ "$gpu_name" != *"$RB_GPU_NAME"* ]]; then

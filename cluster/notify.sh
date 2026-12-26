@@ -20,6 +20,7 @@ rb_next_step() {  # what to do after this stage succeeds
         extract) echo "Next: 2_graph starts when every shard is done (if chained); otherwise submit it." ;;
         graph)   echo "Next: 3_matrix starts automatically if chained; otherwise submit it." ;;
         matrix)  echo "Next: results are in results/$RB_RUN_ID/. Send them to Claude to check." ;;
+        router)  echo "Next: the new router results are in results/$RB_RUN_ID/. Send them to Claude." ;;
         *)       echo "" ;;
     esac
 }
