@@ -11,6 +11,8 @@
 export RB_STAGE=router RB_NEEDS_GPU=0   # CPU job: no GPU checks
 source "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/.." && pwd -P)}/cluster/common.sbatch.sh"
 name="${RB_ROUTER_NAME:-router-v2}"
+# Copy the matrix's other results home first, in case the matrix job stopped before it did.
+bash "$RB_REPO/cluster/collect.sh"
 rb_python "$RB_REPO/scripts/train_router.py" --prepared "$RB_PREPARED" \
     --scores "$RB_MATRIX/scores.json" --output "$RB_MATRIX/$name"
 out="$RB_RESULTS/$RB_RUN_ID"; mkdir -p "$out"

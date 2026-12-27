@@ -47,11 +47,17 @@ def fit(x: np.ndarray, labels: list[str], c: float, balanced: bool) -> dict[str,
         return float(loss + (coef[:-1] ** 2).sum() / (2 * c)), gradient.ravel()
 
     result = minimize(objective, np.zeros(np.prod(shape)), jac=True, method="L-BFGS-B",
-                      options={"maxiter": 2000, "gtol": 1e-8, "ftol": 1e-12})
-    if not result.success:
+                      options={"maxiter": 20000, "gtol": 1e-8, "ftol": 1e-12})
+    # With weak regularization (large c) and nearly separable classes the loss keeps
+    # creeping down, so the iteration cap can be reached. The model is still the same
+    # deterministic fit and is judged on validation like every other candidate, so keep
+    # it and record that it stopped at the cap. Any other optimizer failure is an error.
+    capped = not result.success and "ITERATIONS" in str(result.message).upper()
+    if not result.success and not capped:
         raise RuntimeError(str(result.message))
     return {"classes": classes.tolist(), "center": center.tolist(), "scale": scale.tolist(),
-                "coef": result.x.reshape(shape).tolist(), "c": c, "balanced": balanced}
+                "coef": result.x.reshape(shape).tolist(), "c": c, "balanced": balanced,
+                "converged": not capped, "iterations": int(result.nit)}
 
 
 def predict(model: dict[str, Any], x: np.ndarray) -> str:
