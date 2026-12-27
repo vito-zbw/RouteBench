@@ -29,6 +29,10 @@ class DenseIndex:
     # multi-hop recall@5 on MuSiQue (exact search: 42.8 inner product, 46.6 cosine,
     # 46.6 published). Router features use encode(), which stays unnormalized.
     SIMILARITY = "cosine"
+    # HNSW search breadth for every live query. At 64 the full MuSiQue run lost about
+    # 3 points of multi-hop recall@5 to exact search (43.7 against 46.6); 256 is within
+    # 0.3 of exact at about 2 ms per query, small next to the answer call.
+    EF_SEARCH = 256
 
     def __init__(self, passages: Mapping[str, str], *, device: str | None = None,
                  batch_size: int = 8) -> None:
@@ -54,7 +58,7 @@ class DenseIndex:
         self.index = hnswlib.Index(space="ip", dim=self.vectors.shape[1])
         self.index.init_index(max_elements=len(self.pids), ef_construction=200, M=32, random_seed=42)
         self.index.add_items(self.vectors, np.arange(len(self.pids)), num_threads=1)
-        self.index.set_ef(64)
+        self.index.set_ef(self.EF_SEARCH)
 
     def encode(self, texts: Sequence[str]) -> Any:
         import torch

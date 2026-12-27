@@ -48,8 +48,9 @@ def main() -> None:
     exact = {}
     measured = {}
     efforts = tuple(int(value) for value in args.efforts.split(","))
-    if 64 not in efforts:
-        raise SystemExit("efforts must include 64, the matrix setting")
+    matrix_ef = DenseIndex.EF_SEARCH
+    if matrix_ef not in efforts:
+        raise SystemExit(f"efforts must include {matrix_ef}, the matrix setting")
     pids = np.asarray(dense.pids)
     for q in queries:
         qid = q["qid"]
@@ -64,7 +65,7 @@ def main() -> None:
                 hits, _ = dense.index.knn_query(vector, k=5, num_threads=1)
                 times.append((perf_counter_ns() - start) / 1000)
             measured[qid][ef] = (pids[hits[0]].tolist(), median(times))
-    dense.index.set_ef(64)
+    dense.index.set_ef(matrix_ef)
     output.mkdir()
     index_path = output / "hnsw.bin"
     dense.index.save_index(str(index_path))
@@ -73,10 +74,10 @@ def main() -> None:
 
     reloaded = hnswlib.Index(space="ip", dim=dense.vectors.shape[1])
     reloaded.load_index(str(index_path))
-    reloaded.set_ef(64)
+    reloaded.set_ef(matrix_ef)
     for q in queries:
         hits, _ = reloaded.knn_query(dense.embed_query([q["text"]]), k=5, num_threads=1)
-        assert pids[hits[0]].tolist() == measured[q["qid"]][64][0]
+        assert pids[hits[0]].tolist() == measured[q["qid"]][matrix_ef][0]
 
     # Gold is used only after search and reload parity have been checked.
     gold = {r["qid"]: r["support_ids"] for r in read("evaluation.json")}
@@ -110,7 +111,7 @@ def main() -> None:
     (output / "sweep.json").write_text(json.dumps({
         "rows": rows, "dense_build_s": build_s, "index_bytes": index_path.stat().st_size,
         "passage_vector_bytes": dense.vectors.nbytes, "reload_parity": True,
-        "similarity": DenseIndex.SIMILARITY,
+        "similarity": DenseIndex.SIMILARITY, "matrix_ef": matrix_ef,
     }, indent=2) + "\n")
 
 
