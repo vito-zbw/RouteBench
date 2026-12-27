@@ -5,11 +5,16 @@ changed cells get retrieval metrics only (rerun QA separately if wanted).
 """
 import argparse
 import json
+import os
 import sqlite3
 import sys
 from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
+
+# One BLAS thread, so the brute-force timing is comparable with single-threaded HNSW.
+for _var in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
 
 import numpy as np
 
@@ -46,6 +51,7 @@ def main() -> None:
     build_s = (perf_counter_ns() - start) / 1e9
     dense.index.knn_query(dense.vectors[:1], k=5, num_threads=1)
     exact = {}
+    exact_us = {}
     measured = {}
     efforts = tuple(int(value) for value in args.efforts.split(","))
     matrix_ef = DenseIndex.EF_SEARCH
@@ -56,6 +62,15 @@ def main() -> None:
         qid = q["qid"]
         vector = dense.embed_query([q["text"]])
         exact[qid] = pids[np.argsort(-(dense.vectors @ vector[0]), kind="stable")[:5]].tolist()
+        times = []
+        for _ in range(args.repeats):
+            # Brute-force top 5 over every passage: the baseline the HNSW index must beat.
+            start = perf_counter_ns()
+            scores = dense.vectors @ vector[0]
+            top = np.argpartition(-scores, 5)[:5]
+            top[np.argsort(-scores[top])]
+            times.append((perf_counter_ns() - start) / 1000)
+        exact_us[qid] = median(times)
         measured[qid] = {}
         for ef in efforts:
             dense.index.set_ef(ef)
@@ -102,6 +117,7 @@ def main() -> None:
             rows.append({
                 "qid": qid, "ef": ef, "search_us": latency,
                 "exact_overlap5": len(set(hits) & set(exact[qid])) / 5,
+                "exact_search_us": exact_us[qid],
                 "recall2": recall_at_k(ranked, supports, 2),
                 "recall5": recall_at_k(ranked, supports, 5),
                 "reuse_historic_qa": same,
