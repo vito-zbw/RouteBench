@@ -91,6 +91,10 @@ export RB_QUANT="${RB_QUANT:-}"
 export RB_TAG="${RB_TAG:-${rb_llm_tag:?set RB_TAG for a custom RB_MODEL}${RB_QUANT:+-$RB_QUANT}}"   # tag in HippoRAG file names
 export RB_PORT="${RB_PORT:-8000}"
 export RB_MAX_LEN="${RB_MAX_LEN:-8192}"
+# Answer budget (output tokens) for every plan's answer call; empty means 256.
+# Llama 3.1 8B runs use 512 (see live_plans.py). The prompt cap (6,144) plus this
+# must stay within RB_MAX_LEN.
+export RB_ANSWER_TOKENS="${RB_ANSWER_TOKENS:-}"
 export RB_GPU_MEM="${RB_GPU_MEM:-0.80}"              # leave room for Contriever on the same GPU
 # The 7B and 8B models in 16-bit need about 15 to 16 GB for weights alone, so a job stops early on a
 # smaller GPU. RB_GPU_NAME, if set, must appear in the GPU's name (e.g. "4090"); keep one

@@ -6,7 +6,7 @@ export HF_HUB_OFFLINE=1 TOKENIZERS_PARALLELISM=false
 rb_pin_hf_refs
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 echo "job ${SLURM_JOB_ID:-local} on $(hostname), GPU family $RB_GPU, model $RB_MODEL@$RB_MODEL_REVISION"
-echo "study $RB_STUDY, run $RB_RUN_ID; prepared $RB_PREPARED; extraction $RB_EXTRACT"
+echo "study $RB_STUDY, run $RB_RUN_ID, answer tokens ${RB_ANSWER_TOKENS:-256}; prepared $RB_PREPARED; extraction $RB_EXTRACT"
 if [ "${RB_NEEDS_GPU:-1}" = 1 ]; then
     if [ "$RB_GPU" = amd ]; then rocm-smi || true; else nvidia-smi || true; fi
 fi

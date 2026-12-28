@@ -1,6 +1,7 @@
 """Share the same answer generation across three live retrieval plans."""
 
 import json
+import os
 import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
@@ -15,8 +16,11 @@ from routebench.runner import Output, Plan
 BRIDGE_TOKENS = 192
 BRIDGE_RETRY_TOKENS = 512
 # Every plan gets the same answer prompt and the same output-token budget, so
-# reasoning length cannot differ by retrieval strategy.
-ANSWER_TOKENS = 256
+# reasoning length cannot differ by retrieval strategy. 256 by default (Qwen2.5-7B
+# almost never reaches it). Llama 3.1 8B reasons at greater length: at 256, 21% of its
+# dense answers on MuSiQue were cut off before the final answer line, so its runs set
+# RB_ANSWER_TOKENS=512. The budget is recorded in each matrix's fingerprint.
+ANSWER_TOKENS = int(os.environ.get("RB_ANSWER_TOKENS") or 256)
 # Longest prompt, counted with the dense retriever's tokenizer. Five of the corpus's
 # longest MuSiQue passages come to about 3,000 such tokens, so the pilot's 3,000 was
 # too tight for the full corpus. 6,144 plus the answer budget stays well inside the
