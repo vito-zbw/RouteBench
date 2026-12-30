@@ -1,0 +1,77 @@
+{
+  "dataset": "2wikimultihopqa",
+  "dataset_notes": {
+    "singles": "templated from evidence triples: 'What is the <relation> of <subject>?'",
+    "unmapped_support_parents": 0,
+    "evidence_without_support": 269,
+    "identical_duplicate_rows": 0
+  },
+  "upstream": "https://github.com/OSU-NLP-Group/HippoRAG",
+  "revision": "b144c46df14cabe5f5822d8caded4bec5f709461",
+  "fetch_command": "sh scripts/fetch.sh \"$HOME/HippoRAG-v1\"",
+  "license": "Upstream code: MIT. Dataset terms were not verified for redistribution.",
+  "inputs": {
+    "2wikimultihopqa.json": {
+      "bytes": 6505789,
+      "sha256": "895cba294064df0c3302c76847b1fc08d99b5619f7663dfaa3b65cd780f1cac4",
+      "rows": 1000
+    },
+    "2wikimultihopqa_corpus.json": {
+      "bytes": 3083943,
+      "sha256": "9d6e352952aafb18dab22bf8195039461321a44a949df902ae83bce134ad238a",
+      "rows": 6119
+    }
+  },
+  "seed": 42,
+  "parents": 1000,
+  "passages": 6119,
+  "derived_questions": 2238,
+  "parents_by_hop": {
+    "2": 765,
+    "4": 235
+  },
+  "parents_by_stratum": {
+    "compositional": 413,
+    "comparison": 244,
+    "bridge_comparison": 235,
+    "inference": 108
+  },
+  "parents_by_split": {
+    "train": 701,
+    "test": 150,
+    "validation": 149
+  },
+  "questions_by_split": {
+    "validation": 487,
+    "train": 2266,
+    "test": 485
+  },
+  "components": 937,
+  "largest_component": 6,
+  "equivalent_pid_groups": 0,
+  "unresolved": 0,
+  "normalized_question_cross_split_overlap": 0,
+  "support_and_answer_overlap": {
+    "train/validation": {
+      "support_ids": 8,
+      "normalized_answers": 40
+    },
+    "train/test": {
+      "support_ids": 17,
+      "normalized_answers": 51
+    },
+    "validation/test": {
+      "support_ids": 4,
+      "normalized_answers": 20
+    }
+  },
+  "entity_overlap": null,
+  "outputs": {
+    "corpus.json": "38bca751792e8cb3359a19cc77b0485f3c367f03cdbd7df0c04714f616acf2e1",
+    "queries.json": "ccf75bdd8ed4b54d21c402a0e0d2e1de97eef96e110bcd7a572ff9f9df977042",
+    "evaluation.json": "63087dc2d6b94c1f84ce667823bd2175a7e88f4a885aa45be71acf6c42c3f740",
+    "support_map.json": "5cdcf65e3c846a8c82ff377541913d3790d10e297f92e277a0a9dfbbb20d7497",
+    "equivalent_pids.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "split.json": "b5eff52d7cfc3b3bc5181657f3710253a06f14de77d9045f0ec5fff385b69a4b"
+  }
+}

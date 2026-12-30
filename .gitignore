@@ -15,3 +15,8 @@ vendor/
 *.gguf
 *.safetensors
 .DS_Store
+/workspace
+/results/
+*.out
+/.claude/settings.local.json
+/local-*.state
