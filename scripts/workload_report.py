@@ -1,6 +1,6 @@
 """Workload and break-even analysis (RQ3) for one finished run's results folder.
 
-Adapted from the bounded pilot's export (scripts/export_bounded_report.py) so that it
+Adapted from the prototype's export (prototype/scripts/export_bounded_report.py); it
 reads the files collect.sh copies to results/<run>/: scores.json, extraction_costs.json,
 graph_build.json, sweep.json and, if present, a router results file with per-question
 decisions (router-v2-results.json). Nothing is rerun; no GPU or model is needed.

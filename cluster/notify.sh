@@ -2,8 +2,8 @@
 # stage starts, finishes or fails (titles stay ASCII; the Tags header adds the emoji). Subscribe to the topic in the ntfy app to receive them.
 # ntfy.sh topics are public to anyone who knows the name, so messages carry only the
 # stage, study, outcome and next step, never results or paths.
-# Set RB_NTFY_TOPIC= (empty) to turn notifications off.
-RB_NTFY_TOPIC="${RB_NTFY_TOPIC-sbhat_routebench}"
+# Off unless RB_NTFY_TOPIC names a topic.
+RB_NTFY_TOPIC="${RB_NTFY_TOPIC-}"
 RB_STAGE="${RB_STAGE:-job}"
 RB_STARTED=$(date +%s)
 RB_ON_EXIT_HOOK="${RB_ON_EXIT_HOOK:-}"
@@ -19,8 +19,8 @@ rb_next_step() {  # what to do after this stage succeeds
         setup)   echo "Next: queue 1_extract (or the queued chain will start)." ;;
         extract) echo "Next: 2_graph starts when every shard is done (if chained); otherwise submit it." ;;
         graph)   echo "Next: 3_matrix starts automatically if chained; otherwise submit it." ;;
-        matrix)  echo "Next: results are in results/$RB_RUN_ID/. Send them to Claude to check." ;;
-        router)  echo "Next: the new router results are in results/$RB_RUN_ID/. Send them to Claude." ;;
+        matrix)  echo "Next: results are in results/$RB_RUN_ID/." ;;
+        router)  echo "Next: the new router results are in results/$RB_RUN_ID/." ;;
         *)       echo "" ;;
     esac
 }
@@ -36,7 +36,7 @@ rb_on_exit() {
     elif [ "$code" -eq 143 ]; then
         rb_notify "$RB_STAGE stopped ($where)" "Cancelled or hit its time limit after ${mins} min. Resubmit the same job to resume." warning high
     else
-        rb_notify "$RB_STAGE failed ($where)" "Exit code $code after ${mins} min. Check rb-$RB_STAGE-${SLURM_ARRAY_JOB_ID:-${SLURM_JOB_ID:-local}}*.out and send it to Claude." x high
+        rb_notify "$RB_STAGE failed ($where)" "Exit code $code after ${mins} min. Check rb-$RB_STAGE-${SLURM_ARRAY_JOB_ID:-${SLURM_JOB_ID:-local}}*.out." x high
     fi
     exit "$code"
 }

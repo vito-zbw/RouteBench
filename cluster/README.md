@@ -10,8 +10,10 @@ family (ideally one GPU model). Latency is part of the results, so a matrix spli
 across 4090s and MI350Xs is not comparable. Extraction (stage 1) may use any mix,
 because its cost is reported as summed call time and tokens.
 
-None of this has been run on the cluster yet. Check partitions, module names and
-time limits against the cluster's documentation, and start with the smoke run.
+The paper's runs used the NVIDIA path on the University of Toronto's SLURM cluster; the
+AMD path was never run. On another cluster, check partitions, GPU names and time limits
+first, and start with the smoke run. The exact settings of the paper's runs are in
+[paper/README.md](../paper/README.md).
 
 ## Where things live
 
@@ -67,15 +69,13 @@ study, so the timings are comparable. `RB_GPU_NAME=` turns the name check off.
 
 ## Phone notifications
 
-Every job posts to the ntfy.sh topic `sbhat_routebench` when it starts, finishes,
-fails, or is stopped (cancelled or out of time). Install the ntfy app and
-subscribe to that topic to get them. Each "done" message names the next step.
+Off by default. With `export RB_NTFY_TOPIC=<a name only you know>`, every job posts to that
+ntfy.sh topic when it starts, finishes, fails, or is stopped (cancelled or out of time).
+Install the ntfy app and subscribe to the topic to get them.
 
 ntfy.sh topics are public to anyone who knows the name, so the messages carry
-only the stage, study, job id and outcome, never results or paths. Use another
-topic with `RB_NTFY_TOPIC=my-topic sbatch ...`, or turn them off with
-`RB_NTFY_TOPIC= sbatch ...`. The compute nodes need outbound internet for this;
-if they have none, the jobs still run and the messages are just skipped.
+only the stage, study, job id and outcome, never results or paths. The compute nodes need
+outbound internet for this; without it the jobs still run and the messages are skipped.
 
 ## Smoke run first (25 parent questions, about an hour)
 
@@ -131,7 +131,7 @@ study name, plus `-first<N>` when `RB_LIMIT` limits the questions:
 | `matrix/<run>/sweep/sweep.json` | efSearch sweep |
 | `matrix/<run>/router/policy.json`, `results.json` | frozen router policies and held-out results |
 
-Send back the folder `results/<study>/`. It holds `summary.json`,
+The folder `results/<run>/` holds `summary.json`,
 `scores.json`, `sweep.json`, the router results, `graph_build.json`,
 `extraction_costs.json` and the data manifest, with no question text beyond IDs.
 
@@ -212,11 +212,11 @@ names the study `<dataset>-full-01-llama3.1-8b`, so it never mixes with the Qwen
 It is a separate study: its own extraction, graph and matrix.
 
 Llama 3.1 is gated: accept Meta's licence on its Hugging Face page with your account,
-create a read token there, and export it for the download only. Setup records the
-commit it downloaded in `workspace/models/`, and every later job serves exactly that.
+create a read token there, and export it for the download only. The commit we used is
+pinned in `cluster/env.sh`.
 
 ```bash
-export RB_LLM=llama3.1-8b
+export RB_LLM=llama3.1-8b RB_ANSWER_TOKENS=512   # 512 as in the paper; the default is 256
 read -rsp "HF token: " HF_TOKEN; echo   # typed, not echoed, and kept out of shell history
 s=$(HF_TOKEN=$HF_TOKEN RB_SETUP=data sbatch --parsable cluster/0_setup.sbatch)   # weights only; data and envs are kept
 unset HF_TOKEN

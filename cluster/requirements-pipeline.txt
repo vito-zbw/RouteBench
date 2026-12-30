@@ -1,6 +1,6 @@
 # Pipeline environment (retrieval, HippoRAG v1 graph, router). PyTorch is installed
 # separately for each GPU family: CUDA wheel for NVIDIA, the container's ROCm build for AMD.
-# Versions follow the environment that ran the bounded pilot (submission/requirements-arm64.txt).
+# Versions follow the prototype's environment (prototype/submission/requirements-arm64.txt).
 faiss-cpu==1.9.0.post1
 hnswlib==0.8.0
 huggingface-hub==0.36.2

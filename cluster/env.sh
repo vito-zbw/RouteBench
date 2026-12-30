@@ -74,12 +74,13 @@ export RB_NAME=study                                 # corpus name inside HippoR
 
 # Model served by vLLM for every LLM role (extraction, query NER, bridge, answers).
 export RB_MODEL="${RB_MODEL:-${rb_llm_model:?Unknown RB_LLM $RB_LLM: set RB_MODEL and RB_TAG}}"
-# Pinned Hugging Face commit of the model. The default model's commit is the one the first
-# cluster setup downloaded. For any other model, setup_data.sh records the commit it
+# Pinned Hugging Face commits of the two models, as used for the paper. For any other model, setup_data.sh records the commit it
 # downloaded in workspace/models/, and every later job reads it from there.
 rb_revision_file="$RB_ROOT/models/${RB_MODEL//\//__}.revision"
 if [ -z "${RB_MODEL_REVISION:-}" ] && [ "$RB_MODEL" = Qwen/Qwen2.5-7B-Instruct ]; then
     RB_MODEL_REVISION=a09a35458c702b33eeacc393d103063234e8bc28
+elif [ -z "${RB_MODEL_REVISION:-}" ] && [ "$RB_MODEL" = meta-llama/Llama-3.1-8B-Instruct ]; then
+    RB_MODEL_REVISION=0e9e39f249a16976918f6564b8830bc894c89659
 elif [ -z "${RB_MODEL_REVISION:-}" ] && [ -f "$rb_revision_file" ]; then
     RB_MODEL_REVISION=$(cat "$rb_revision_file")
 fi

@@ -2,7 +2,7 @@
 
 Target: official `OSU-NLP-Group/HippoRAG` tag `v1.0.0`, expected resolved SHA prefix `b144c46` per the study specification. `scripts/fetch.sh` checks this prefix and leaves the checkout detached outside the working tree. The local checkout resolved to `b144c46df14cabe5f5822d8caded4bec5f709461`. The pinned cohort and corpus hashes are verified by data preparation.
 
-RouteBench's passage extraction adapter loads the original prompt constants directly from the pinned Git revision. It preserves chat roles and examples, including the original OpenIE example text, and replaces the provider calls with local Ollama and strict response validation. The original ranking and graph build have yet to run through RouteBench.
+RouteBench's passage extraction adapter loads the original prompt constants directly from the pinned Git revision. It preserves chat roles and examples, including the original OpenIE example text, and replaces the provider calls with local Ollama and strict response validation. The original graph build and ranking run unchanged apart from the patches; multi-hop recall is within 2.3 points of the published values (see the paper, Section 4.1).
 
 ## Source-level call map at v1.0.0
 
@@ -17,14 +17,14 @@ RouteBench's passage extraction adapter loads the original prompt constants dire
 | Passage ranking | `src/hipporag.py:HippoRAG.rank_docs` | `docs_to_facts_mat · facts_to_phrases_mat` maps PPR mass to corpus rows, then stable sort. With `doc_ensemble=False`, zero query entities yield uniform graph probabilities; do not silently add dense fallback. The row-to-PID map must be checked against `extracted_triples` order. |
 | Evaluation | `src/ircot_hipporag.py` | `retrieve_step` calls `rank_docs`; MuSiQue support is compared as title + newline + text. The study must score stable PIDs separately while retaining the original ranking. |
 
-The README's Contriever setup uses synonym threshold `0.8`, and its single-step retrieval command uses `--max_steps 1 --doc_ensemble f --damping 0.5`. The release README suggests Ollama through LangChain, but the actual extraction branch needs guarded parsing, retry accounting and token usage before it is suitable for measured runs. `requirements.txt` includes CUDA packages, so isolate the legacy environment and patch only the executed path. No patch or numerical parity claim exists yet.
+The README's Contriever setup uses synonym threshold `0.8`, and its single-step retrieval command uses `--max_steps 1 --doc_ensemble f --damping 0.5`. The release README suggests Ollama through LangChain, but the actual extraction branch needs guarded parsing, retry accounting and token usage before it is suitable for measured runs. `requirements.txt` includes CUDA packages, so isolate the legacy environment and patch only the executed path.
 
 ## Local extraction pilot
 
 Choose a fresh ignored output directory. The pilot selects eight passages per length quartile from the union of training candidate paragraphs, runs three warmups, then also probes the longest training candidate. Prompt calls and raw extractions are private artifacts.
 
 ```sh
-uv run python scripts/extraction_pilot.py --upstream "$HOME/HippoRAG-v1" \
+uv run python prototype/scripts/extraction_pilot.py --upstream "$HOME/HippoRAG-v1" \
   --prepared artifacts/musique-v1 --output artifacts/v1-pilot-01
 ```
 
@@ -35,11 +35,10 @@ command rechecks their file and every passage row before staging original fields
 and a row-to-PID map. No released query NER cache is copied.
 
 ```sh
-uv run python scripts/stage_v1_extractions.py --upstream "$HOME/HippoRAG-v1" \\
+uv run python prototype/scripts/stage_v1_extractions.py --upstream "$HOME/HippoRAG-v1" \\
   --prepared artifacts/musique-v1 --output artifacts/v1-reuse-graph
 ```
 
 Treat this as a separate reused-extraction study and leave original extraction
 cost unavailable. The CPU portability patch in
-`patches/hipporag-v1-cpu.patch` applies to the pinned source. Numerical ranking
-parity and end-to-end graph retrieval still require runtime verification.
+`patches/hipporag-v1-cpu.patch` applies to the pinned source.

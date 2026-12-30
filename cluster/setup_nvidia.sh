@@ -23,7 +23,7 @@ install() {  # install NAME PIP-ARGS...
 }
 
 make_env serve-nvidia
-install serve-nvidia "vllm${RB_VLLM_VERSION:+==$RB_VLLM_VERSION}"
+install serve-nvidia "vllm==${RB_VLLM_VERSION:-0.35.0}"   # the version of the paper's runs
 
 make_env pipeline-nvidia
 install pipeline-nvidia torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121

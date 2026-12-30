@@ -1,0 +1,74 @@
+{
+  "dataset": "musique",
+  "dataset_notes": {
+    "singles": "gold decomposition, placeholders resolved"
+  },
+  "upstream": "https://github.com/OSU-NLP-Group/HippoRAG",
+  "revision": "b144c46df14cabe5f5822d8caded4bec5f709461",
+  "fetch_command": "sh scripts/fetch.sh \"$HOME/HippoRAG-v1\"",
+  "license": "Upstream code: MIT. Dataset terms were not verified for redistribution.",
+  "inputs": {
+    "musique.json": {
+      "bytes": 12543629,
+      "sha256": "98ed4e21d3076532f6388d42320fb809599c63a0d8dffca8ece5e41922be6b46",
+      "rows": 1000
+    },
+    "musique_corpus.json": {
+      "bytes": 6239261,
+      "sha256": "73157a03ce3f0b1a5673dd5dc12bb970c24976dbffc688af9eecdd758c97ffcb",
+      "rows": 11656
+    }
+  },
+  "seed": 42,
+  "parents": 1000,
+  "passages": 11656,
+  "derived_questions": 2648,
+  "parents_by_hop": {
+    "2": 518,
+    "3": 316,
+    "4": 166
+  },
+  "parents_by_stratum": {
+    "2": 518,
+    "3": 316,
+    "4": 166
+  },
+  "parents_by_split": {
+    "train": 699,
+    "test": 151,
+    "validation": 150
+  },
+  "questions_by_split": {
+    "train": 2550,
+    "test": 551,
+    "validation": 547
+  },
+  "components": 394,
+  "largest_component": 21,
+  "equivalent_pid_groups": 1,
+  "unresolved": 0,
+  "normalized_question_cross_split_overlap": 0,
+  "support_and_answer_overlap": {
+    "train/validation": {
+      "support_ids": 4,
+      "normalized_answers": 27
+    },
+    "train/test": {
+      "support_ids": 2,
+      "normalized_answers": 18
+    },
+    "validation/test": {
+      "support_ids": 2,
+      "normalized_answers": 7
+    }
+  },
+  "entity_overlap": null,
+  "outputs": {
+    "corpus.json": "2e668742c546b8077bca052565442ef09d2afa81782bbd87b618b74ba46bf8aa",
+    "queries.json": "daff220ea9eec5cfa98dd0bbd21391d3e58ca8e6ec5ec92efa70f6529404b6ed",
+    "evaluation.json": "86257d63356b1087faa0cbcba3b337b47b32d3bd5270f5cc2ee4ae1447bba63d",
+    "support_map.json": "7c8f35647c8b8bbd708cdd077474ca313da4bff45869df7ff662dd5e68def6e4",
+    "equivalent_pids.json": "8a35615593a18d4628c1847000ef32540e9b89f966a2afa8df72b5188d46b9fc",
+    "split.json": "8b516d0e0c431cdcb0d0113a015ae507bb600ff6668716dd0c467aa355ad9285"
+  }
+}
