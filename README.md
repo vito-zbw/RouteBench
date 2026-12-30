@@ -1,7 +1,10 @@
 # Cost-Aware Routing for Multi-Hop Retrieval
 
-Code and results for the CSC2508 (Advanced Data Systems) project paper of the same name
-by Sidharth Bhat and Baiwei Zhong, University of Toronto, December 2026.
+This repository holds the code and results of the paper
+
+> **Cost-Aware Routing for Multi-Hop Retrieval**<br>
+> Sidharth Bhat and Baiwei Zhong<br>
+> Final project report, CSC2508H (Advanced Data Systems), University of Toronto, December 2026
 
 We compare three ways to retrieve evidence for a question, and train a router that picks
 one of them per question from the question alone:

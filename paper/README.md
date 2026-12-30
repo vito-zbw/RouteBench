@@ -1,5 +1,8 @@
 # The paper's runs
 
+Settings, commands and results of the three runs reported in "Cost-Aware Routing for
+Multi-Hop Retrieval" (Sidharth Bhat and Baiwei Zhong, 2026).
+
 ## Settings
 
 | | MuSiQue, Qwen | 2WikiMultiHopQA, Qwen | MuSiQue, Llama |
